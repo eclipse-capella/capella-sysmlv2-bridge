@@ -20,8 +20,8 @@ import java.util.stream.Stream;
 import org.eclipse.capella.model.transverse.services.CommonCreationService;
 import org.eclipse.capella.model.transverse.services.CommonUpdateService;
 import org.eclipse.capella.sysmlv2.bridge.mappings.FeatureMappingCatalog;
-import org.eclipse.capella.sysmlv2.bridge.mappings.MapperConstants;
 import org.eclipse.capella.sysmlv2.bridge.mappings.MapperUtils;
+import org.eclipse.capella.sysmlv2.bridge.mappings.SysmlNames;
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.syson.sysml.ActionUsage;
 import org.eclipse.syson.sysml.FeatureDirectionKind;
@@ -31,6 +31,7 @@ import org.obeonetwork.capella.sysmlv2.transformer.mapping.FeatureMapping;
 import org.obeonetwork.capella.sysmlv2.transformer.transformation.EObjectUtils;
 import org.obeonetwork.capella.sysmlv2.transformer.transformation.TransformationContext;
 import org.polarsys.capella.core.data.fa.AbstractFunction;
+import org.polarsys.capella.core.data.fa.FaPackage;
 import org.polarsys.capella.core.data.fa.FunctionInputPort;
 import org.polarsys.capella.core.data.fa.FunctionOutputPort;
 import org.polarsys.capella.core.data.fa.FunctionPort;
@@ -50,17 +51,17 @@ abstract class AbstractFunctionPortMapper<S extends FunctionPort> extends Elemen
     private final FeatureDirectionKind direction;
 
     AbstractFunctionPortMapper(Class<S> sourceClass, FeatureDirectionKind direction) {
-        super(sourceClass, MapperConstants.SYSML_ITEM_USAGE);
+        super(sourceClass, SysmlNames.ITEM_USAGE);
         this.direction = direction;
     }
 
     @Override
     public List<FeatureMapping<S>> getFeatureMappings() {
-        var capellaFeature = MapperConstants.CAPELLA_OUTGOING_EXCHANGE;
+        var capellaFeature = FaPackage.Literals.FUNCTION_OUTPUT_PORT__OUTGOING_EXCHANGE_ITEMS;
         if (direction == FeatureDirectionKind.IN) {
-            capellaFeature = MapperConstants.CAPELLA_INCOMING_EXCHANGE;
+            capellaFeature = FaPackage.Literals.FUNCTION_INPUT_PORT__INCOMING_EXCHANGE_ITEMS;
         }
-        var itemBindings = Stream.of(new FeatureMapping<S>(capellaFeature, MapperConstants.SYSML_FEATURE_VALUE, this::mapExchangeItems));
+        var itemBindings = Stream.of(new FeatureMapping<S>(capellaFeature, SysmlNames.FEATURE_VALUE, this::mapExchangeItems));
         return Stream.concat(itemBindings, Stream.concat(
                 FeatureMappingCatalog.<S> getPortRealizationMappings().stream(),
                 FeatureMappingCatalog.<S> getArcadiaElementMappings().stream()))
