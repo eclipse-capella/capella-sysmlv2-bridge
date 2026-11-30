@@ -114,7 +114,7 @@ public final class TransformationReportingUtils {
             throw new IllegalStateException("Transformation produced " + errorCount + " error diagnostic(s)");
         }
 
-        var summary = new TransformationSummary(instance.coverageSummary(report), transformation.errorCount(),
+        var summary = new TransformationSummary(instance.coverageSummary(), transformation.errorCount(),
                 instance.generatedElementCount(), instance.generatedElementCountExcludingDefaultStructure());
         LOGGER.info("Reporting workflow completed");
         return summary;
