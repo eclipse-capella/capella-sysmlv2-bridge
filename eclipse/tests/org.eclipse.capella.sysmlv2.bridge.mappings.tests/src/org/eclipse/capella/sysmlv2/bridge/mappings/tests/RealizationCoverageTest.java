@@ -45,6 +45,7 @@ import org.polarsys.capella.common.libraries.LibrariesPackage;
 import org.polarsys.capella.common.platform.sirius.ted.SemanticEditingDomainFactory;
 import org.polarsys.capella.common.platform.sirius.ted.SemanticEditingDomainFactory.SemanticEditingDomain;
 import org.polarsys.capella.core.data.capellacommon.CapellacommonPackage;
+import org.polarsys.capella.core.data.capellacore.CapellacorePackage;
 import org.polarsys.capella.core.data.capellamodeller.CapellamodellerPackage;
 import org.polarsys.capella.core.data.cs.CsFactory;
 import org.polarsys.capella.core.data.cs.CsPackage;
@@ -68,7 +69,7 @@ class RealizationCoverageTest {
     @Test
     void catalogAndReportsIncludeDeclaredRealizationFeatures() throws IOException {
         var output = Path.of("target", "realization-coverage-reports");
-        var report = TransformationCoverageAnalyzer.analyze(List.of(CapellacommonPackage.eINSTANCE, CapellamodellerPackage.eINSTANCE, LibrariesPackage.eINSTANCE,
+        var report = TransformationCoverageAnalyzer.analyze(List.of(CapellacommonPackage.eINSTANCE, CapellacorePackage.eINSTANCE, CapellamodellerPackage.eINSTANCE, LibrariesPackage.eINSTANCE,
                 CsPackage.eINSTANCE, CtxPackage.eINSTANCE, EpbsPackage.eINSTANCE, FaPackage.eINSTANCE,
                 InformationPackage.eINSTANCE, InteractionPackage.eINSTANCE, LaPackage.eINSTANCE, OaPackage.eINSTANCE, PaPackage.eINSTANCE),
                 CapellaMapperCatalog.createMappers(), List.of(), CapellaMapperCatalog.getAlignmentCatalog(), ModellingcorePackage.Literals.ABSTRACT_TRACE);

@@ -98,7 +98,7 @@ public final class TransformationCoverageAnalyzer {
         metaclassCoverages.stream()
                 .filter(MetaclassCoverage::implemented)
                 .filter(coverage -> alignments.stream().anyMatch(alignment -> alignment.sourceType() == coverage.metaclass()
-                        && alignment.status() == AlignmentStatus.NO_EQUIVALENT))
+                        && alignment.directOwnerType() == null && alignment.status() == AlignmentStatus.NO_EQUIVALENT))
                 .findFirst()
                 .ifPresent(coverage -> {
                     throw new IllegalArgumentException("Implemented mapping cannot have NO_EQUIVALENT alignment: " + coverage.metaclass());

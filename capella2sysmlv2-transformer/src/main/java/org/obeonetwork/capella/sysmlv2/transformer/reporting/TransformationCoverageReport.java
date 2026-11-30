@@ -18,6 +18,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.eclipse.emf.ecore.EClass;
+import org.eclipse.emf.ecore.EObject;
 
 /**
  * Immutable report containing all transformation coverage dimensions.
@@ -45,7 +46,16 @@ public record TransformationCoverageReport(List<MetaclassCoverage> metaclassCove
      */
     public boolean isUnsupported(EClass sourceType) {
         return this.alignments.stream().anyMatch(alignment -> alignment.sourceType() == sourceType
-                && alignment.status() == AlignmentStatus.NO_EQUIVALENT);
+                && alignment.status() == AlignmentStatus.NO_EQUIVALENT && alignment.directOwnerType() == null);
+    }
+
+    /**
+     * Returns whether an unsupported declaration applies to this source and its direct owner.
+     */
+    public boolean isUnsupported(EObject source) {
+        return this.alignments.stream().anyMatch(alignment -> alignment.sourceType() == source.eClass()
+                && alignment.status() == AlignmentStatus.NO_EQUIVALENT
+                && (alignment.directOwnerType() == null || alignment.directOwnerType().isInstance(source.eContainer())));
     }
 
     /** Returns the concrete Arcadia concepts declared as mapper targets. */
