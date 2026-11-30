@@ -22,19 +22,23 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
+import org.apache.commons.io.FileUtils;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class StandaloneProductIT {
 
     @Test
-    void transformsIfeArchiveHeadlessly() throws Exception {
-        var productProperty = System.getProperty("os.name").startsWith("Windows")
-                ? "bridge.product.windows.directory"
-                : "bridge.product.unix.directory";
+    void transformsIfeArchiveHeadlessly(@TempDir Path temporaryDirectory) throws Exception {
+        var windows = System.getProperty("os.name").startsWith("Windows");
+        var productProperty = windows ? "bridge.product.windows.directory" : "bridge.product.unix.directory";
         var product = Path.of(System.getProperty(productProperty)).toAbsolutePath();
-        var executableName = System.getProperty("os.name").startsWith("Windows")
-                ? "capella2sysmlv2.exe"
-                : "capella2sysmlv2";
+        if (windows) {
+            // The native launcher cannot load its companion DLL from long Tycho build paths.
+            FileUtils.copyDirectory(product.toFile(), temporaryDirectory.toFile());
+            product = temporaryDirectory;
+        }
+        var executableName = windows ? "capella2sysmlv2.exe" : "capella2sysmlv2";
         var executable = product.resolve(executableName);
 
         assertTrue(Files.isRegularFile(executable),

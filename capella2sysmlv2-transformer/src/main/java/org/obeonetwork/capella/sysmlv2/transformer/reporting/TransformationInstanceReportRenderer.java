@@ -49,7 +49,7 @@ public final class TransformationInstanceReportRenderer {
                 "[Global Model Transformation Coverage](#instance-global-coverage)",
                 "[Model Transformation Coverage By Architecture Perspective](#instance-architecture-coverage)"));
 
-        result.append(transformationStatus(instance, meta, metadata));
+        result.append(transformationStatus(instance, metadata));
 
         result.append("\n<a id=\"instance-overview\"></a>\n\n## Overview\n\n- Input model: ").append(escape(metadata.modelName()))
                 .append("\n- Transformation date: ").append(metadata.startedAt())
@@ -77,7 +77,7 @@ public final class TransformationInstanceReportRenderer {
         return result.toString();
     }
 
-    private static String transformationStatus(TransformationInstanceReport instance, TransformationCoverageReport meta, RunMetadata metadata) {
+    private static String transformationStatus(TransformationInstanceReport instance, RunMetadata metadata) {
         var result = new StringBuilder();
         var warnings = instance.diagnostics().stream().filter(diagnostic -> diagnostic.severity() == DiagnosticSeverity.WARNING).count();
         var errors = instance.diagnostics().stream().filter(diagnostic -> diagnostic.severity() == DiagnosticSeverity.ERROR).count();
@@ -90,9 +90,11 @@ public final class TransformationInstanceReportRenderer {
         }
 
         result.append("\n<a id=\"instance-transformation-status\"></a>\n\n## Transformation status\n\n")
-                .append(instance.coverageSummary(meta)).append("\n\n")
-                .append("Outcome: **").append(outcome)
-                .append("**\n\nWarnings: ").append(warnings).append("\n\nErrors: ").append(errors);
+                .append("Outcome: **").append(outcome).append("**\n\n")
+                .append(instance.coverageSummary()).append("\n\n")
+                .append("Total generated elements: ").append(instance.generatedElementCount())
+                .append("\n\nGenerated elements excluding default structure: ").append(instance.generatedElementCountExcludingDefaultStructure())
+                .append("\n\nWarnings: ").append(warnings).append("\n\nErrors: ").append(errors);
 
         if (instance.diagnostics().isEmpty()) {
             result.append("\n\nNo diagnostics were reported.\n");
@@ -107,7 +109,7 @@ public final class TransformationInstanceReportRenderer {
 
     private static String libraryUsage(TransformationInstanceReport instance, TransformationCoverageReport meta) {
         var coveredDefinitions = meta.declaredLibraryClasses();
-        var usedDefinitions = instance.usedLibraryClasses().stream().filter(coveredDefinitions::contains).collect(Collectors.toSet());
+        var usedDefinitions = instance.usedLibraryClasses();
         var unusedDefinitions = coveredDefinitions.stream().filter(name -> !usedDefinitions.contains(name)).collect(Collectors.toSet());
         var usage = new CoverageMetric(usedDefinitions.size(), coveredDefinitions.size());
         return new StringBuilder("\n<a id=\"instance-library-usage\"></a>\n\n### Library Usage\n\n")
