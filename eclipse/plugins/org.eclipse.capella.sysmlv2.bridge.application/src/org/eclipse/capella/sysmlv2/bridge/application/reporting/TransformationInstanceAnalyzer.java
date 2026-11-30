@@ -72,11 +72,12 @@ public final class TransformationInstanceAnalyzer {
         var elements = transformation.sources().stream()
                 .distinct()
                 .map(source -> {
-                    var status = status(source, traceability, meta, mapperRegistry, sourcesWithErrors.contains(source));
+                    boolean unsupported = meta.isUnsupported(source);
+                    var status = status(source, traceability, unsupported, mapperRegistry, sourcesWithErrors.contains(source));
                     if (status == ElementMappingOutcome.ERROR && sourcesWithErrors.add(source)) {
                         diagnostics.add(TransformationDiagnostic.error(source, "Mapping produced neither a result nor an intentional skip"));
                     }
-                    return new ElementOutcome(source.eClass(), perspective(source), modelPackage(source), status);
+                    return new ElementOutcome(source.eClass(), perspective(source), modelPackage(source), status, !unsupported);
                 }).toList();
 
         var mapperTargets = meta.declaredLibraryClasses();
@@ -102,7 +103,7 @@ public final class TransformationInstanceAnalyzer {
         return Stream.ofNullable(value);
     }
 
-    private static ElementMappingOutcome status(EObject source, Traceability traceability, TransformationCoverageReport meta,
+    private static ElementMappingOutcome status(EObject source, Traceability traceability, boolean unsupported,
             MapperRegistry mapperRegistry, boolean hasError) {
         if (hasError) {
             return ElementMappingOutcome.ERROR;
@@ -113,7 +114,7 @@ public final class TransformationInstanceAnalyzer {
         if (traceability.isMapped(source)) {
             return ElementMappingOutcome.MAPPED;
         }
-        if (meta.isUnsupported(source.eClass())) {
+        if (unsupported) {
             return ElementMappingOutcome.UNSUPPORTED;
         }
         if (traceability.isExcluded(source) || mapperRegistry.get(source).isPresent()) {

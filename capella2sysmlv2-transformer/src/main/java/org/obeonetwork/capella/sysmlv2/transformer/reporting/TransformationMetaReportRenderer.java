@@ -83,6 +83,19 @@ public final class TransformationMetaReportRenderer {
         result.append("\n<a id=\"meta-unsupported-classes\"></a>\n");
         result.append(typeInventory("Unsupported concrete Capella classes", unsuportedClasses));
 
+        var conditionalAlignments = meta.alignments().stream()
+                .filter(alignment -> alignment.directOwnerType() != null)
+                .sorted(Comparator.comparing(alignment -> qualifiedName(alignment.sourceType()), PERSPECTIVE_ORDER))
+                .toList();
+        if (!conditionalAlignments.isEmpty()) {
+            result.append("\nUnsupported mappings by direct owner:\n\n");
+            for (var alignment : conditionalAlignments) {
+                result.append("- ").append(escape(alignment.sourceType().getName()))
+                        .append(" — Unsupported mapping when directly owned by ")
+                        .append(escape(alignment.directOwnerType().getName())).append(".\n");
+            }
+        }
+
         var notImplementedClasses = concrete.stream()
                 .filter(coverage -> !coverage.implemented() && !meta.isUnsupported(coverage.metaclass()))
                 .map(MetaclassCoverage::metaclass)

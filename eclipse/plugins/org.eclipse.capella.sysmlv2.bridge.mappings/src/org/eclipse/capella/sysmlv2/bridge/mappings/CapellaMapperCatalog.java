@@ -43,6 +43,8 @@ import org.obeonetwork.capella.sysmlv2.transformer.reporting.AlignmentStatus;
 import org.obeonetwork.capella.sysmlv2.transformer.reporting.FeatureAlignment;
 import org.obeonetwork.capella.sysmlv2.transformer.reporting.MetaclassAlignment;
 import org.polarsys.capella.common.libraries.LibrariesPackage;
+import org.polarsys.capella.core.data.capellacommon.CapellacommonPackage;
+import org.polarsys.capella.core.data.capellacore.CapellacorePackage;
 import org.polarsys.capella.core.data.capellamodeller.CapellamodellerPackage;
 import org.polarsys.capella.core.data.ctx.CtxPackage;
 import org.polarsys.capella.core.data.epbs.EpbsPackage;
@@ -126,9 +128,10 @@ public final class CapellaMapperCatalog {
         for (var sourceType : List.of(CapellamodellerPackage.Literals.PROJECT, LibrariesPackage.Literals.MODEL_INFORMATION,
                 OaPackage.Literals.OPERATIONAL_ANALYSIS,
                 CtxPackage.Literals.SYSTEM_ANALYSIS, LaPackage.Literals.LOGICAL_ARCHITECTURE,
-                PaPackage.Literals.PHYSICAL_ARCHITECTURE, EpbsPackage.Literals.EPBS_ARCHITECTURE)) {
-            result.add(new MetaclassAlignment(sourceType, null, AlignmentStatus.NO_EQUIVALENT, List.of()));
+                PaPackage.Literals.PHYSICAL_ARCHITECTURE, EpbsPackage.Literals.EPBS_ARCHITECTURE, CapellacommonPackage.Literals.TRANSFO_LINK)) {
+            result.add(unsupported(sourceType));
         }
+        result.add(unsupportedWhenOwnedBy(CapellacorePackage.Literals.KEY_VALUE, CapellacommonPackage.Literals.TRANSFO_LINK));
         return List.copyOf(result);
     }
 
@@ -173,6 +176,14 @@ public final class CapellaMapperCatalog {
     private static MapperBacklogEntry entry(String packageName, String mapperName,
             EClass sourceType) {
         return new MapperBacklogEntry(packageName, mapperName, sourceType);
+    }
+
+    private static MetaclassAlignment unsupported(EClass sourceType) {
+        return new MetaclassAlignment(sourceType, null, AlignmentStatus.NO_EQUIVALENT, List.of());
+    }
+
+    private static MetaclassAlignment unsupportedWhenOwnedBy(EClass sourceType, EClass directOwnerType) {
+        return new MetaclassAlignment(sourceType, null, AlignmentStatus.NO_EQUIVALENT, List.of(), directOwnerType);
     }
 
     private static MetaclassAlignment candidate(EClass sourceType, String target) {

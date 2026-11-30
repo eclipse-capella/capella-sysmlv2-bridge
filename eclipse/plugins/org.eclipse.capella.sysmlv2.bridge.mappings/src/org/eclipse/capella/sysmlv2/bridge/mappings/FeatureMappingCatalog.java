@@ -50,7 +50,8 @@ public final class FeatureMappingCatalog {
             CapellacorePackage.Literals.CAPELLA_ELEMENT__SUMMARY.getName(),
             ModellingcorePackage.Literals.PUBLISHABLE_ELEMENT__VISIBLE_IN_DOC.getName(),
             ModellingcorePackage.Literals.PUBLISHABLE_ELEMENT__VISIBLE_IN_LM.getName(),
-            CapellacorePackage.Literals.CAPELLA_ELEMENT__REVIEW.getName());
+            CapellacorePackage.Literals.CAPELLA_ELEMENT__REVIEW.getName(),
+            ModellingcorePackage.Literals.MODEL_ELEMENT__SID.getName());
 
     public static final Set<String> GENERALIZABLE_ELEMENT_IGNORE_FEATURE = Set.of(
             CapellacorePackage.Literals.GENERALIZABLE_ELEMENT__ABSTRACT.getName(),

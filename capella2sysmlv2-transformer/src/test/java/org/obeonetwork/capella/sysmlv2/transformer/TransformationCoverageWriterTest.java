@@ -84,10 +84,10 @@ class TransformationCoverageWriterTest {
                 .containsExactly("Arcadia::Candidate", "Arcadia::Component", "Arcadia::ExplicitNonMapping", "Arcadia::Function", "Arcadia::Unassessed");
 
         var instance = new TransformationInstanceReport(List.of(
-                new ElementOutcome((EClass) ePackage.getEClassifier("LogicalComponent"), "Logical", "Structure", ElementMappingOutcome.MAPPED),
-                new ElementOutcome((EClass) ePackage.getEClassifier("LogicalFunction"), "Logical", "Functions", ElementMappingOutcome.NOT_IMPLEMENTED),
-                new ElementOutcome((EClass) ePackage.getEClassifier("LogicalFunction"), "Logical", "Functions", ElementMappingOutcome.NOT_IMPLEMENTED),
-                new ElementOutcome(unsupported, "Logical", "Other", ElementMappingOutcome.UNSUPPORTED)), List.of(), Set.of(), 2, 1);
+                new ElementOutcome((EClass) ePackage.getEClassifier("LogicalComponent"), "Logical", "Structure", ElementMappingOutcome.MAPPED, true),
+                new ElementOutcome((EClass) ePackage.getEClassifier("LogicalFunction"), "Logical", "Functions", ElementMappingOutcome.NOT_IMPLEMENTED, true),
+                new ElementOutcome((EClass) ePackage.getEClassifier("LogicalFunction"), "Logical", "Functions", ElementMappingOutcome.NOT_IMPLEMENTED, true),
+                new ElementOutcome(unsupported, "Logical", "Other", ElementMappingOutcome.UNSUPPORTED, false)), List.of(), Set.of(), 2, 1);
         var conceptAssessment = Map.of("Arcadia::Component", AlignmentStatus.CONFIRMED,
                 "Arcadia::Candidate", AlignmentStatus.CANDIDATE,
                 "Arcadia::ExplicitNonMapping", AlignmentStatus.NO_EQUIVALENT,

@@ -13,6 +13,7 @@
 package org.eclipse.capella.sysmlv2.bridge.application.tests;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Path;
@@ -23,11 +24,13 @@ import java.util.Set;
 import org.eclipse.capella.model.transverse.services.CommonQueryService;
 import org.eclipse.capella.sysmlv2.bridge.application.CapellaForSysonResourceSet;
 import org.eclipse.capella.sysmlv2.bridge.application.EquinoxTransformationService.ModelTransformation;
+import org.eclipse.capella.sysmlv2.bridge.application.reporting.CapellaSemanticPackageDiscoveryUtils;
 import org.eclipse.capella.sysmlv2.bridge.application.reporting.TemporarySysMLXmiExporterUtils;
 import org.eclipse.capella.sysmlv2.bridge.application.reporting.TransformationInstanceAnalyzer;
-import org.eclipse.capella.sysmlv2.bridge.mappings.MapperUtils;
+import org.eclipse.capella.sysmlv2.bridge.mappings.CapellaMapperCatalog;
 import org.eclipse.capella.sysmlv2.bridge.mappings.fa.FunctionalChainMapper;
 import org.eclipse.capella.sysmlv2.bridge.mappings.information.ExchangeItemMapper;
+import org.eclipse.capella.sysmlv2.bridge.mappings.MapperUtils;
 import org.eclipse.capella.sysmlv2.bridge.mappings.la.LogicalComponentMapper;
 import org.eclipse.capella.sysmlv2.bridge.mappings.la.LogicalFunctionMapper;
 import org.eclipse.emf.ecore.EObject;
@@ -55,7 +58,9 @@ import org.obeonetwork.capella.sysmlv2.transformer.transformation.EObjectUtils;
 import org.obeonetwork.capella.sysmlv2.transformer.transformation.Traceability;
 import org.obeonetwork.capella.sysmlv2.transformer.transformation.TransformationResult;
 import org.polarsys.capella.common.data.modellingcore.ModellingcorePackage;
+import org.polarsys.capella.core.data.capellacommon.CapellacommonFactory;
 import org.polarsys.capella.core.data.capellacore.CapellacoreFactory;
+import org.polarsys.capella.core.data.capellamodeller.CapellamodellerFactory;
 import org.polarsys.capella.core.data.ctx.CtxFactory;
 import org.polarsys.capella.core.data.epbs.EpbsFactory;
 import org.polarsys.capella.core.data.fa.FaFactory;
@@ -120,6 +125,32 @@ class TransformationInstanceAnalyzerTest {
             assertEquals("Mapping produced neither a result nor an intentional skip", diagnostic.getFirst().message());
         }
         assertEquals(diagnostics, transformation.result().diagnostics());
+    }
+
+    @Test
+    void reportsUnsupportedKeyValuesByDirectOwner() {
+        var linkValue = CapellacoreFactory.eINSTANCE.createKeyValue();
+        CapellacommonFactory.eINSTANCE.createTransfoLink().getKeyValuePairs().add(linkValue);
+        var traceValue = CapellacoreFactory.eINSTANCE.createKeyValue();
+        CapellacommonFactory.eINSTANCE.createGenericTrace().getKeyValuePairs().add(traceValue);
+
+        var mappers = CapellaMapperCatalog.createMappers();
+        var meta = TransformationCoverageAnalyzer.analyze(CapellaSemanticPackageDiscoveryUtils.discover(), mappers,
+                List.of(), CapellaMapperCatalog.getAlignmentCatalog(), ModellingcorePackage.Literals.ABSTRACT_TRACE);
+        var transformation = new ModelTransformation("Key values", List.of(linkValue, traceValue), new CapellaForSysonResourceSet("Key values"),
+                mappers, new TransformationResult(SysmlFactory.eINSTANCE.createPackage(), List.of(), new Traceability(), 1, 1), 0);
+
+        var report = TransformationInstanceAnalyzer.analyze(transformation, meta);
+
+        assertEquals(List.of(ElementMappingOutcome.UNSUPPORTED, ElementMappingOutcome.NOT_IMPLEMENTED),
+                report.elements().stream().map(ElementOutcome::status).toList());
+        assertEquals("Transformed 0 of 1 transformable elements (0.00%). Total source elements: 2.", report.coverageSummary());
+        assertFalse(meta.isUnsupported(linkValue.eClass()));
+        var project = CapellamodellerFactory.eINSTANCE.createProject();
+        assertTrue(meta.isUnsupported(project.eClass()));
+        assertTrue(meta.isUnsupported(project));
+        assertTrue(new TransformationMetaReportRenderer().render(meta, Map.of())
+                .contains("KeyValue — Unsupported mapping when directly owned by TransfoLink."));
     }
 
     @Test
