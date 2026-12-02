@@ -25,6 +25,13 @@ public final class ArcadiaNames {
 
     public static final String MISSION = ARCADIA_PREFIX + "Mission";
 
+    // The bundled 2026.11.2 library uses this spelling; update when the library fixes it.
+    public static final String EXPLOITED_CAPABILITIES = "exploitedCapabilties";
+
+    public static final String MISSION_EXPLOITED_CAPABILITIES = MISSION + PATH_SEPARATOR + EXPLOITED_CAPABILITIES;
+
+    public static final String MISSION_INVOLVED_COMPONENTS = MISSION + PATH_SEPARATOR + CommonQueryService.ARCADIA_INVOLVED_COMPONENTS;
+
     public static final String FUNCTION = ARCADIA_PREFIX + CommonQueryService.ARCADIA_FUNCTION;
 
     public static final String COMPONENT_PORT = ARCADIA_PREFIX + CommonQueryService.ARCADIA_COMPONENT_PORT;

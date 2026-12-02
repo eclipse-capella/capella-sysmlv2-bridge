@@ -19,6 +19,7 @@ import java.util.Map;
 
 import org.eclipse.capella.model.transverse.services.CommonQueryService;
 import org.eclipse.capella.sysmlv2.bridge.mappings.ctx.CapabilityMapper;
+import org.eclipse.capella.sysmlv2.bridge.mappings.ctx.MissionMapper;
 import org.eclipse.capella.sysmlv2.bridge.mappings.ctx.SystemComponentMapper;
 import org.eclipse.capella.sysmlv2.bridge.mappings.ctx.SystemFunctionMapper;
 import org.eclipse.capella.sysmlv2.bridge.mappings.fa.ComponentExchangeMapper;
@@ -94,7 +95,7 @@ public final class CapellaMapperCatalog {
                 new LogicalFunctionMapper(), new PhysicalFunctionMapper(), new FunctionInputPortMapper(),
                 new FunctionOutputPortMapper(), new ComponentPortMapper(), new FunctionalExchangeMapper(),
                 new ExchangeItemMapper(), new ComponentExchangeMapper(), new CapabilityMapper(), new OperationalCapabilityMapper(),
-                new CapabilityRealizationMapper(), new FunctionalChainMapper());
+                new CapabilityRealizationMapper(), new FunctionalChainMapper(), new MissionMapper());
     }
 
     /**
@@ -124,7 +125,6 @@ public final class CapellaMapperCatalog {
     public static List<MetaclassAlignment> getAlignmentCatalog() {
         var result = new ArrayList<MetaclassAlignment>();
         createMappers().stream().map(CapellaMapperCatalog::alignment).forEach(result::add);
-        result.add(candidate(CtxPackage.Literals.MISSION, ArcadiaNames.MISSION));
         for (var sourceType : List.of(CapellamodellerPackage.Literals.PROJECT, LibrariesPackage.Literals.MODEL_INFORMATION,
                 OaPackage.Literals.OPERATIONAL_ANALYSIS,
                 CtxPackage.Literals.SYSTEM_ANALYSIS, LaPackage.Literals.LOGICAL_ARCHITECTURE,
@@ -163,8 +163,7 @@ public final class CapellaMapperCatalog {
 
     private static Map<String, List<MapperBacklogEntry>> createBacklog() {
         var result = new LinkedHashMap<String, List<MapperBacklogEntry>>();
-        result.put("ctx", List.of(
-                entry("ctx", "MissionMapper", CtxPackage.Literals.MISSION)));
+        result.put("ctx", List.of());
         result.put("fa", List.of());
         result.put("information", List.of());
         result.put("la", List.of());
@@ -173,21 +172,12 @@ public final class CapellaMapperCatalog {
         return result;
     }
 
-    private static MapperBacklogEntry entry(String packageName, String mapperName,
-            EClass sourceType) {
-        return new MapperBacklogEntry(packageName, mapperName, sourceType);
-    }
-
     private static MetaclassAlignment unsupported(EClass sourceType) {
         return new MetaclassAlignment(sourceType, null, AlignmentStatus.NO_EQUIVALENT, List.of());
     }
 
     private static MetaclassAlignment unsupportedWhenOwnedBy(EClass sourceType, EClass directOwnerType) {
         return new MetaclassAlignment(sourceType, null, AlignmentStatus.NO_EQUIVALENT, List.of(), directOwnerType);
-    }
-
-    private static MetaclassAlignment candidate(EClass sourceType, String target) {
-        return new MetaclassAlignment(sourceType, target, AlignmentStatus.CANDIDATE, List.of());
     }
 
 }

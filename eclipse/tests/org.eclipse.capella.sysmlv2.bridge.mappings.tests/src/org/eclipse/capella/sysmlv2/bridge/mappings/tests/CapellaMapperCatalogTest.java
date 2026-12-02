@@ -73,10 +73,11 @@ class CapellaMapperCatalogTest {
 
     @Test
     void catalogRegistersOnlyImplementedMappers() {
-        assertEquals(18, CapellaMapperCatalog.createMappers().size());
+        assertEquals(19, CapellaMapperCatalog.createMappers().size());
         var backlog = CapellaMapperCatalog.backlogByPackage();
         assertEquals(List.of("ctx", "fa", "information", "la", "oa", "pa"),
                 List.copyOf(backlog.keySet()));
+        assertTrue(backlog.get("ctx").isEmpty());
         assertTrue(backlog.get("fa").isEmpty());
         assertTrue(backlog.get("oa").isEmpty());
         assertTrue(backlog.values().stream().flatMap(java.util.Collection::stream)

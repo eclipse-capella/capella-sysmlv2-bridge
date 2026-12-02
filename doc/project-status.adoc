@@ -178,7 +178,7 @@ A GitHub Actions workflow is defined for pull requests, `main`, manual runs, and
 [[current-mapping-coverage]]
 == Current Mapping Coverage
 
-The production registry is defined by `CapellaMapperCatalog.createMappers()`. Its 18 mappers cover the following source types.
+The production registry is defined by `CapellaMapperCatalog.createMappers()`. Its 19 mappers cover the following source types.
 
 [cols="3,1",options="header"]
 |===
@@ -190,7 +190,7 @@ The production registry is defined by `CapellaMapperCatalog.createMappers()`. It
 |`ComponentPort` |`PortUsage`
 |`FunctionalExchange` |`FlowUsage`
 |`ComponentExchange` |`InterfaceUsage`
-|`OperationalCapability`, `Capability`, `CapabilityRealization` |`OccurrenceUsage`
+|`OperationalCapability`, `Capability`, `CapabilityRealization`, `Mission` |`OccurrenceUsage`
 |`FunctionalChain` |`ActionUsage`
 |===
 
@@ -208,7 +208,7 @@ Physical Architecture / Structure and Functions
 
 The target structure also creates the Arcadia perspective packages, root functions, and system parts required by the current model shape.
 
-The catalog also tracks proposed alignments. For example, `Mission` is a candidate for `Arcadia::Mission` and has no registered mapper.
+Missions map to `Arcadia::Mission` occurrences in the System Analysis `Capabilities` package, with references to exploited capabilities and involved components. Owned capability exploitations and mission involvements are recorded as mapped when their references are emitted.
 
 Each successful transformation writes two Markdown reports under `OUTPUT_DIRECTORY/.capella2sysmlv2/`. The instance report gives coverage and diagnostics for the input model. The meta report describes implemented metaclass and feature mappings, candidate alignments, and the assessment of Arcadia library concepts.
 
