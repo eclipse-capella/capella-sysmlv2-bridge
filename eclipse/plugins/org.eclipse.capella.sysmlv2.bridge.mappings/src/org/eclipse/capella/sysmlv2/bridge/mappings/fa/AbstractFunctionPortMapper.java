@@ -72,8 +72,7 @@ abstract class AbstractFunctionPortMapper<S extends FunctionPort> extends Elemen
     protected ItemUsage createTarget(S source, TransformationContext context) {
         var owner = findOwningCapellaFunction(source).orElse(null);
         if (owner == null) {
-            context.diagnostics().addError(source, "Unable to find the owning capella Function");
-            return null;
+            throw new IllegalStateException("Unable to find the owning capella Function");
         }
         return COMMON_CREATION_SERVICE.createFunctionPort(MapperUtils.require(context.traceability(), owner, ActionUsage.class), direction);
     }

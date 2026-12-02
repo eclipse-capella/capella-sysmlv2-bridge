@@ -63,11 +63,7 @@ public final class SystemFunctionMapper extends ElementMapper<SystemFunction, Ac
                 .map(parent -> MapperUtils.require(context.traceability(), parent, ActionUsage.class))
                 .orElseGet(() -> context.modelStructure().systemAnalysis().rootFunction());
 
-        var target = COMMON_CREATION_SERVICE.createFunction(targetParent);
-        if (target == null) {
-            context.diagnostics().addError(source, "Unable to create a System Function");
-        }
-        return target;
+        return COMMON_CREATION_SERVICE.createFunction(targetParent);
     }
 
     @Override

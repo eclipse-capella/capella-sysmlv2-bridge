@@ -85,8 +85,7 @@ public final class ComponentPortMapper extends ElementMapper<ComponentPort, Port
         };
 
         if (portDirection.isEmpty()) {
-            context.diagnostics().addError(source, "Unable to map an unset component port orientation");
-            return null;
+            throw new IllegalStateException("Unable to map an unset component port orientation");
         }
 
         var direction = portDirection.filter(FeatureDirectionKind.class::isInstance)

@@ -57,12 +57,10 @@ public final class ModelTransformationUtils {
         result.diagnostics().stream()
                 .filter(diagnostic -> diagnostic.severity() == DiagnosticSeverity.WARNING)
                 .forEach(diagnostic -> LOGGER.warning(diagnostic.formattedMessage()));
-        var errors = result.diagnostics().stream()
+        result.diagnostics().stream()
                 .filter(diagnostic -> diagnostic.severity() == DiagnosticSeverity.ERROR)
-                .toList();
-        var errorCount = errors.size();
-        errors.forEach(diagnostic -> LOGGER.severe(diagnostic.formattedMessage()));
-        return new ModelTransformation(modelName, sources, targetModel, mappers, result, errorCount);
+                .forEach(diagnostic -> LOGGER.severe(diagnostic.formattedMessage()));
+        return new ModelTransformation(modelName, sources, targetModel, mappers, result);
     }
 
     private static CapellaForSysonResourceSet loadCapellaForSysonResourceSet(String modelName) {

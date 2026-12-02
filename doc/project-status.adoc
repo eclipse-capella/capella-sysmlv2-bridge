@@ -126,7 +126,7 @@ There is no separate dispatcher or deferred reference resolver.
 
 `TransformationEngine` constructs declared prerequisites recursively before their dependents, then maps features after all construction attempts finish. Source identity determines scope and deduplication; independent sources retain encounter order. Successful targets receive feature mappings once in construction-completion order.
 
-`getCreationDependencies(source)` inspects sources without traceability or mutations. Only dependencies within the supplied scope are resolved. Unsupported, excluded, failed, and out-of-scope prerequisites prevent dependent creation with a diagnostic. Cycles report the involved sources and fail their dependent chain; unrelated mappings continue. Discovery or creation exceptions and null targets exclude the source without retries.
+`getCreationDependencies(source)` inspects sources without traceability or mutations. Only dependencies within the supplied scope are resolved. Unsupported, skipped, and out-of-scope prerequisites skip dependent creation with a warning. Cycles report the involved sources and skip their dependent chain while independent mappings continue. Discovery or creation exceptions and null targets skip the source without retries. Capella for SysON services are responsible for keeping the target model consistent when a call fails.
 
 Creation services receive mapped source parents where available and determine final containment. Architecture roots reuse the pre-created targets; ports require mapped owners. Cross-reference feature mappings remain outside the construction graph.
 
@@ -152,6 +152,8 @@ OUTPUT_DIRECTORY/<CAPELLA_MODEL_NAME>.sysml.xmi
 ----
 
 The write is performed through a temporary file followed by an atomic replacement when supported by the file system.
+
+Recoverable mapping errors retain their error severity, and affected elements are skipped. The application saves the remaining model and returns exit code `0` when reload validation succeeds. Input loading, transformation setup, persistence, and validation failures return a nonzero exit code.
 
 After writing, the application reloads the intermediate XMI and compares element counts by metaclass and the number of resolved Arcadia type references with the in-memory model. It then rewrites the external library references to the SysON library URI. Textual SysML export is planned.
 
@@ -212,7 +214,7 @@ Each successful transformation writes two Markdown reports under `OUTPUT_DIRECTO
 
 == IFE Reference Result
 
-The standalone product test transforms the In-Flight Entertainment System sample and checks for a successful exit and `Errors: 0`. It checks that the CLI coverage summary matches the instance report and that the generated `In-Flight Entertainment System.sysml.xmi` contains model elements and external Arcadia references.
+The standalone product test transforms the In-Flight Entertainment System sample and checks for a successful exit and `Errors: 1` for the omitted `Commands` exchange. It checks that the CLI coverage summary matches the instance report and that the generated `In-Flight Entertainment System.sysml.xmi` contains model elements and external Arcadia references.
 
 == Qualification Status
 

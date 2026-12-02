@@ -108,7 +108,7 @@ public final class TransformationEngine {
     }
 
     private enum State {
-        CONSTRUCTING, READY, SKIPPED, FAILED
+        CONSTRUCTING, READY, SKIPPED
     }
 
     /**
@@ -144,25 +144,31 @@ public final class TransformationEngine {
                 return false;
             }
             var state = states.get(source);
-            if (state == State.FAILED || state == State.SKIPPED) {
+            if (state == State.SKIPPED) {
                 return false;
             }
             if (context.traceability().isExcluded(source)) {
-                return fail(source, "Creation prerequisite is excluded");
+                return skip(source, "Creation prerequisite is excluded");
             }
             if (state == State.READY) {
                 return true;
             }
             if (state == State.CONSTRUCTING) {
                 var cycle = buildCyclePath(source);
-                return fail(source, "Creation dependency cycle: " + cycle + " -> " + EObjectUtils.describe(source));
+                return skip(source, "Creation dependency cycle: " + cycle + " -> " + EObjectUtils.describe(source));
             }
             states.put(source, State.CONSTRUCTING);
             path.add(source);
             try {
-                for (var dependency : mapper.getCreationDependencies()) {
+                List<EObject> dependencies;
+                try {
+                    dependencies = mapper.getCreationDependencies();
+                } catch (RuntimeException exception) {
+                    return skip(source, "Unable to discover creation dependencies: " + exception.getMessage());
+                }
+                for (var dependency : dependencies) {
                     if (!resolve(dependency)) {
-                        return fail(source, "Unable to construct source; unavailable creation prerequisite: " + EObjectUtils.describe(dependency));
+                        return skip(source, "Unable to construct source; unavailable creation prerequisite: " + EObjectUtils.describe(dependency));
                     }
                 }
                 mapper.createAndRegister(context);
@@ -170,14 +176,9 @@ public final class TransformationEngine {
                     states.put(source, State.SKIPPED);
                     return false;
                 }
-                if (!context.traceability().contains(source) || context.traceability().isExcluded(source)) {
-                    return fail(source, "Creation returned no target or excluded the source");
-                }
                 states.put(source, State.READY);
                 completed.add(mapper);
                 return true;
-            } catch (RuntimeException exception) {
-                return fail(source, "Unable to discover dependencies or create target: " + exception.getMessage());
             } finally {
                 path.removeLast();
             }
@@ -190,10 +191,11 @@ public final class TransformationEngine {
                     .collect(Collectors.joining(" -> "));
         }
 
-        private boolean fail(EObject source, String message) {
-            states.put(source, State.FAILED);
-            context.traceability().unregister(source);
-            context.diagnostics().addError(source, message);
+        private boolean skip(EObject source, String message) {
+            if (states.put(source, State.SKIPPED) != State.SKIPPED) {
+                context.traceability().skip(source);
+                context.diagnostics().addWarning(source, message);
+            }
             return false;
         }
     }

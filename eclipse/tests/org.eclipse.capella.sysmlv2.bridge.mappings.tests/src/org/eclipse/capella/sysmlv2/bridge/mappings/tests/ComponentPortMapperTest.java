@@ -23,8 +23,8 @@ import java.util.Map;
 
 import org.eclipse.capella.model.transverse.services.CommonQueryService;
 import org.eclipse.capella.sysmlv2.bridge.application.CapellaForSysonResourceSet;
-import org.eclipse.capella.sysmlv2.bridge.application.EquinoxTransformationService.ModelTransformation;
 import org.eclipse.capella.sysmlv2.bridge.application.reporting.TransformationInstanceAnalyzer;
+import org.eclipse.capella.sysmlv2.bridge.application.transformation.ModelTransformationUtils;
 import org.eclipse.capella.sysmlv2.bridge.mappings.CapellaMapperCatalog;
 import org.eclipse.capella.sysmlv2.bridge.mappings.fa.ComponentPortMapper;
 import org.eclipse.capella.sysmlv2.bridge.mappings.fa.FunctionInputPortMapper;
@@ -42,7 +42,6 @@ import org.obeonetwork.capella.sysmlv2.transformer.reporting.TransformationCover
 import org.obeonetwork.capella.sysmlv2.transformer.reporting.TransformationInstanceReport.ElementMappingOutcome;
 import org.obeonetwork.capella.sysmlv2.transformer.reporting.TransformationInstanceReport.ElementOutcome;
 import org.obeonetwork.capella.sysmlv2.transformer.reporting.TransformationMetaReportRenderer;
-import org.obeonetwork.capella.sysmlv2.transformer.transformation.EObjectUtils;
 import org.polarsys.capella.common.data.modellingcore.ModellingcorePackage;
 import org.polarsys.capella.core.data.fa.ComponentPort;
 import org.polarsys.capella.core.data.fa.FaFactory;
@@ -122,12 +121,12 @@ class ComponentPortMapperTest {
         addAllocation(componentPort, FaFactory.eINSTANCE.createComponentPort());
 
         withEditingDomain(architecture, () -> {
-            var targetModel = new CapellaForSysonResourceSet("Port allocations");
-            var sources = EObjectUtils.allContents(architecture);
             List<ElementMapper<?, ?>> mappers = List.of(new LogicalComponentMapper(), new LogicalFunctionMapper(),
                     new ComponentPortMapper(), new FunctionInputPortMapper(), new FunctionOutputPortMapper());
-            var result = new TransformationEngine(new MapperRegistry(mappers), targetModel.getResourceSet()).transformAll(sources, targetModel.getDefaultStructure());
-            var transformation = new ModelTransformation("Port allocations", sources, targetModel, mappers, result, 0);
+            var transformation = ModelTransformationUtils.transform(architecture, "Port allocations");
+            var result = transformation.result();
+            assertTrue(result.traceability().isExcluded(unmapped));
+            assertTrue(result.diagnostics().isEmpty());
             var meta = TransformationCoverageAnalyzer.analyze(List.of(FaPackage.eINSTANCE, InformationPackage.eINSTANCE, LaPackage.eINSTANCE),
                     mappers, List.of(), List.of(), ModellingcorePackage.Literals.ABSTRACT_TRACE);
 
@@ -139,8 +138,7 @@ class ComponentPortMapperTest {
                     ElementMappingOutcome.MAPPED, ElementMappingOutcome.NOT_IMPLEMENTED),
                     instance.elements().stream().filter(element -> element.sourceType() == InformationPackage.Literals.PORT_ALLOCATION)
                             .map(ElementOutcome::status).toList());
-            assertEquals(1, instance.diagnostics().size());
-            assertSame(unmapped, instance.diagnostics().getFirst().source());
+            assertEquals(result.diagnostics(), instance.diagnostics());
 
             var markdown = new TransformationMetaReportRenderer().render(meta, Map.of());
             assertTrue(markdown.contains("| ownedPortAllocations | Arcadia::ComponentPort::allocatedFunctionPorts | mapped |"));

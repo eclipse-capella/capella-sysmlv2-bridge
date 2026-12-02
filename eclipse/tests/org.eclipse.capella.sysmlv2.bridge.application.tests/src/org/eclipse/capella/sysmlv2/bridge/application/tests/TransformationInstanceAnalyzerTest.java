@@ -27,6 +27,7 @@ import org.eclipse.capella.sysmlv2.bridge.application.EquinoxTransformationServi
 import org.eclipse.capella.sysmlv2.bridge.application.reporting.CapellaSemanticPackageDiscoveryUtils;
 import org.eclipse.capella.sysmlv2.bridge.application.reporting.TemporarySysMLXmiExporterUtils;
 import org.eclipse.capella.sysmlv2.bridge.application.reporting.TransformationInstanceAnalyzer;
+import org.eclipse.capella.sysmlv2.bridge.application.transformation.ModelTransformationUtils;
 import org.eclipse.capella.sysmlv2.bridge.mappings.CapellaMapperCatalog;
 import org.eclipse.capella.sysmlv2.bridge.mappings.fa.FunctionalChainMapper;
 import org.eclipse.capella.sysmlv2.bridge.mappings.information.ExchangeItemMapper;
@@ -41,11 +42,9 @@ import org.eclipse.syson.sysml.SysmlFactory;
 import org.eclipse.syson.sysml.VisibilityKind;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.obeonetwork.capella.sysmlv2.transformer.TransformationEngine;
 import org.obeonetwork.capella.sysmlv2.transformer.arcadia.ArcadiaLibraryInventory;
 import org.obeonetwork.capella.sysmlv2.transformer.diagnostic.TransformationDiagnostic;
 import org.obeonetwork.capella.sysmlv2.transformer.mapping.ElementMapper;
-import org.obeonetwork.capella.sysmlv2.transformer.mapping.MapperRegistry;
 import org.obeonetwork.capella.sysmlv2.transformer.reporting.AlignmentStatus;
 import org.obeonetwork.capella.sysmlv2.transformer.reporting.ArcadiaElementCoverage;
 import org.obeonetwork.capella.sysmlv2.transformer.reporting.MetaclassAlignment;
@@ -107,8 +106,11 @@ class TransformationInstanceAnalyzerTest {
         var transformation = new ModelTransformation("Outcomes",
                 List.of(root, mapped, skipped, unsupported, unimplemented, missingTarget, mappedWithError,
                         skippedWithError, mappedUnsupported, skippedUnsupported, excluded, root, mapped, missingTarget),
-                new CapellaForSysonResourceSet(modelName), List.of(mapper), new TransformationResult(target, diagnostics, traceability, 1, 1), 2);
+                new CapellaForSysonResourceSet(modelName), List.of(mapper), new TransformationResult(target, diagnostics, traceability, 1, 1));
 
+        var recordedOutcomes = transformation.sources().stream()
+                .map(source -> List.of(traceability.isMapped(source), traceability.isExcluded(source),
+                        traceability.isSkipped(source), traceability.lookupTarget(source))).toList();
         var report = TransformationInstanceAnalyzer.analyze(transformation, meta);
 
         assertEquals(List.of(ElementMappingOutcome.NOT_IMPLEMENTED, ElementMappingOutcome.MAPPED,
@@ -117,13 +119,11 @@ class TransformationInstanceAnalyzerTest {
                 ElementMappingOutcome.MAPPED, ElementMappingOutcome.SKIPPED, ElementMappingOutcome.ERROR),
                 report.elements().stream().map(ElementOutcome::status).toList());
         assertEquals(root.eClass(), report.elements().getFirst().sourceType());
-        assertEquals(5, report.diagnostics().size());
-        assertTrue(report.diagnostics().containsAll(diagnostics));
-        for (var source : List.of(missingTarget, excluded)) {
-            var diagnostic = report.diagnostics().stream().filter(entry -> entry.source() == source).toList();
-            assertEquals(1, diagnostic.size());
-            assertEquals("Mapping produced neither a result nor an intentional skip", diagnostic.getFirst().message());
-        }
+        assertEquals(diagnostics, report.diagnostics());
+        assertEquals(recordedOutcomes, transformation.sources().stream()
+                .map(source -> List.of(traceability.isMapped(source), traceability.isExcluded(source),
+                        traceability.isSkipped(source), traceability.lookupTarget(source))).toList());
+        assertEquals(report, TransformationInstanceAnalyzer.analyze(transformation, meta));
         assertEquals(diagnostics, transformation.result().diagnostics());
     }
 
@@ -138,7 +138,7 @@ class TransformationInstanceAnalyzerTest {
         var meta = TransformationCoverageAnalyzer.analyze(CapellaSemanticPackageDiscoveryUtils.discover(), mappers,
                 List.of(), CapellaMapperCatalog.getAlignmentCatalog(), ModellingcorePackage.Literals.ABSTRACT_TRACE);
         var transformation = new ModelTransformation("Key values", List.of(linkValue, traceValue), new CapellaForSysonResourceSet("Key values"),
-                mappers, new TransformationResult(SysmlFactory.eINSTANCE.createPackage(), List.of(), new Traceability(), 1, 1), 0);
+                mappers, new TransformationResult(SysmlFactory.eINSTANCE.createPackage(), List.of(), new Traceability(), 1, 1));
 
         var report = TransformationInstanceAnalyzer.analyze(transformation, meta);
 
@@ -154,7 +154,7 @@ class TransformationInstanceAnalyzerTest {
     }
 
     @Test
-    void reportsMissingOutcomeForInheritedMapperAsError() {
+    void reportsMissingOutcomeForInheritedMapperWithoutChangingResult() {
         var source = OaFactory.eINSTANCE.createOperationalProcess();
         var mappers = List.of(new FunctionalChainMapper());
         var meta = TransformationCoverageAnalyzer.analyze(List.of(FaPackage.eINSTANCE, OaPackage.eINSTANCE),
@@ -163,13 +163,14 @@ class TransformationInstanceAnalyzerTest {
         String modelName = "Outcomes";
         var transformation = new ModelTransformation(modelName, List.of(source),
                 new CapellaForSysonResourceSet(modelName), List.copyOf(mappers),
-                new TransformationResult(target, List.of(), new Traceability(), 1, 1), 0);
+                new TransformationResult(target, List.of(), new Traceability(), 1, 1));
 
         var report = TransformationInstanceAnalyzer.analyze(transformation, meta);
 
         assertEquals(ElementMappingOutcome.ERROR, report.elements().getFirst().status());
-        assertEquals(List.of(TransformationDiagnostic.error(source, "Mapping produced neither a result nor an intentional skip")),
-                report.diagnostics());
+        assertTrue(report.diagnostics().isEmpty());
+        assertFalse(transformation.result().traceability().isExcluded(source));
+        assertFalse(transformation.result().traceability().isSkipped(source));
     }
 
     @Test
@@ -207,7 +208,7 @@ class TransformationInstanceAnalyzerTest {
         var modelName = "Realizations";
         var transformation = new ModelTransformation("Realizations",
                 List.of(mapped, mapped, skipped, failed, skippedOwner, skippedWithOwner, missingEndpoint, otherEndpoint, dataClass, dataRealization),
-                new CapellaForSysonResourceSet(modelName), mappers, new TransformationResult(target, List.of(diagnostic), traceability, 1, 1), 1);
+                new CapellaForSysonResourceSet(modelName), mappers, new TransformationResult(target, List.of(diagnostic), traceability, 1, 1));
 
         var report = TransformationInstanceAnalyzer.analyze(transformation, meta);
 
@@ -216,20 +217,30 @@ class TransformationInstanceAnalyzerTest {
                 ElementMappingOutcome.MAPPED, ElementMappingOutcome.NOT_IMPLEMENTED, ElementMappingOutcome.NOT_IMPLEMENTED),
                 report.elements().stream().map(ElementOutcome::status).toList());
         assertTrue(meta.implementedTypes().contains(dataRealization.eClass()));
-        assertEquals(2, report.diagnostics().size());
-        assertTrue(report.diagnostics().contains(diagnostic));
-        assertTrue(report.diagnostics().stream().anyMatch(entry -> entry.source() == missingEndpoint
-                && entry.message().equals("Mapping produced neither a result nor an intentional skip")));
+        assertEquals(List.of(diagnostic), report.diagnostics());
+        assertTrue(traceability.isExcluded(missingEndpoint));
+        assertFalse(traceability.isSkipped(missingEndpoint));
     }
 
     @Test
     void countsFunctionAllocationsAndContinuesAfterAnInvalidTarget(@TempDir Path output) {
+        var architecture = LaFactory.eINSTANCE.createLogicalArchitecture();
+        var components = LaFactory.eINSTANCE.createLogicalComponentPkg();
+        architecture.setOwnedLogicalComponentPkg(components);
+        var rootComponent = LaFactory.eINSTANCE.createLogicalComponent();
+        components.getOwnedLogicalComponents().add(rootComponent);
         var component = LaFactory.eINSTANCE.createLogicalComponent();
         component.setName("Cabin server");
+        rootComponent.getOwnedLogicalComponents().add(component);
+        var functions = LaFactory.eINSTANCE.createLogicalFunctionPkg();
+        architecture.setOwnedFunctionPkg(functions);
+        var rootFunction = LaFactory.eINSTANCE.createLogicalFunction();
+        functions.getOwnedLogicalFunctions().add(rootFunction);
         var firstFunction = LaFactory.eINSTANCE.createLogicalFunction();
         firstFunction.setName("Start playback");
         var secondFunction = LaFactory.eINSTANCE.createLogicalFunction();
         secondFunction.setName("Stop playback");
+        rootFunction.getOwnedFunctions().addAll(List.of(firstFunction, secondFunction));
         var firstAllocation = FaFactory.eINSTANCE.createComponentFunctionalAllocation();
         firstAllocation.setTargetElement(firstFunction);
         var invalidAllocation = FaFactory.eINSTANCE.createComponentFunctionalAllocation();
@@ -239,12 +250,12 @@ class TransformationInstanceAnalyzerTest {
         allocations.forEach(allocation -> allocation.setSourceElement(component));
         component.getOwnedFunctionalAllocation().addAll(allocations);
 
-        List<EObject> sources = List.of(component, firstFunction, secondFunction, firstAllocation, invalidAllocation, secondAllocation);
         List<ElementMapper<?, ?>> mappers = List.of(new LogicalComponentMapper(), new LogicalFunctionMapper());
-        var targetModel = new CapellaForSysonResourceSet("Function allocations");
-        var result = new TransformationEngine(new MapperRegistry(mappers), targetModel.getResourceSet())
-                .transformAll(sources, targetModel.getDefaultStructure());
-        var transformation = new ModelTransformation("Function allocations", sources, targetModel, mappers, result, 0);
+        var transformation = ModelTransformationUtils.transform(architecture, "Function allocations");
+        var result = transformation.result();
+        var targetModel = transformation.targetModel();
+        assertTrue(result.traceability().isExcluded(invalidAllocation));
+        assertTrue(result.diagnostics().isEmpty());
         var meta = TransformationCoverageAnalyzer.analyze(List.of(FaPackage.eINSTANCE, LaPackage.eINSTANCE), mappers,
                 List.of(), List.of(), ModellingcorePackage.Literals.ABSTRACT_TRACE);
 
@@ -252,7 +263,7 @@ class TransformationInstanceAnalyzerTest {
         assertEquals(List.of(ElementMappingOutcome.MAPPED, ElementMappingOutcome.ERROR, ElementMappingOutcome.MAPPED),
                 report.elements().stream().filter(element -> element.sourceType() == FaPackage.Literals.COMPONENT_FUNCTIONAL_ALLOCATION)
                         .map(ElementOutcome::status).toList());
-        assertEquals(List.of(invalidAllocation), report.diagnostics().stream().map(TransformationDiagnostic::source).toList());
+        assertEquals(result.diagnostics(), report.diagnostics());
 
         var markdown = new TransformationMetaReportRenderer().render(meta, Map.of());
         assertTrue(markdown.contains("| ownedFunctionalAllocation | Arcadia::Component::allocatedFunctions | mapped |"));
@@ -316,7 +327,7 @@ class TransformationInstanceAnalyzerTest {
         var meta = new TransformationCoverageReport(List.of(), concepts, List.of());
         var modelNames = "Groups";
         var transformation = new ModelTransformation(modelNames, sources, new CapellaForSysonResourceSet(modelNames), List.of(),
-                new TransformationResult(target, List.of(), new Traceability(), 16, 16), 0);
+                new TransformationResult(target, List.of(), new Traceability(), 16, 16));
 
         var report = TransformationInstanceAnalyzer.analyze(transformation, meta);
 
