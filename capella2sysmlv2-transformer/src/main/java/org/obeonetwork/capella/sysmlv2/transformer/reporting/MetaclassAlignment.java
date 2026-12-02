@@ -23,11 +23,18 @@ import org.eclipse.emf.ecore.EClass;
  * @author Raphaël Pagé
  */
 public record MetaclassAlignment(EClass sourceType, String target, AlignmentStatus status,
-        List<FeatureAlignment> featureAlignments) {
+        List<FeatureAlignment> featureAlignments, EClass directOwnerType) {
+
+    public MetaclassAlignment(EClass sourceType, String target, AlignmentStatus status, List<FeatureAlignment> featureAlignments) {
+        this(sourceType, target, status, featureAlignments, null);
+    }
 
     public MetaclassAlignment {
         Objects.requireNonNull(sourceType, "sourceType must not be null");
         Objects.requireNonNull(status, "status must not be null");
+        if (directOwnerType != null && status != AlignmentStatus.NO_EQUIVALENT) {
+            throw new IllegalArgumentException("A direct owner condition requires a NO_EQUIVALENT alignment");
+        }
         featureAlignments = List.copyOf(Objects.requireNonNull(featureAlignments,
                 "featureAlignments must not be null"));
     }

@@ -41,7 +41,9 @@ import org.obeonetwork.capella.sysmlv2.transformer.transformation.EObjectUtils;
 import org.obeonetwork.capella.sysmlv2.transformer.transformation.TransformationResult;
 import org.polarsys.capella.core.data.fa.ComponentExchange;
 import org.polarsys.capella.core.data.fa.ComponentExchangeKind;
+import org.polarsys.capella.core.data.fa.ComponentPort;
 import org.polarsys.capella.core.data.fa.FaFactory;
+import org.polarsys.capella.core.data.fa.OrientationPortKind;
 import org.polarsys.capella.core.data.information.InformationFactory;
 import org.polarsys.capella.core.data.la.LogicalArchitecture;
 import org.polarsys.capella.core.data.la.LogicalComponent;
@@ -137,11 +139,24 @@ class ComponentExchangeMapperTest {
             var result = transform(fixture);
             assertEquals(List.of(result.traceability().lookupTarget(flow).orElseThrow()),
                     QUERY.getFeatureReferenceValue(mapped(fixture.exchange(), result), "allocatedFunctionalExchanges"));
+            assertTrue(result.traceability().isMapped(allocation));
+            assertTrue(result.traceability().isMapped(duplicate));
             assertTrue(result.diagnostics().isEmpty(), result.diagnostics().toString());
 
-            functions.source().getOwnedFunctionalExchanges().clear();
-            var missing = transform(fixture);
-            assertTrue(missing.diagnostics().stream().anyMatch(d -> d.message().contains("allocatedFunctionalExchanges")));
+            var missing = FaFactory.eINSTANCE.createComponentExchangeFunctionalExchangeAllocation();
+            missing.setSourceElement(fixture.exchange());
+            missing.setTargetElement(FaFactory.eINSTANCE.createFunctionalExchange());
+            fixture.exchange().getOwnedComponentExchangeFunctionalExchangeAllocations().add(1, missing);
+
+            var partial = transform(fixture);
+            assertEquals(List.of(partial.traceability().lookupTarget(flow).orElseThrow()),
+                    QUERY.getFeatureReferenceValue(mapped(fixture.exchange(), partial), "allocatedFunctionalExchanges"));
+            assertTrue(partial.traceability().isMapped(allocation));
+            assertTrue(partial.traceability().isMapped(duplicate));
+            assertTrue(partial.traceability().isExcluded(missing));
+            assertEquals(1, partial.diagnostics().size());
+            assertSame(missing, partial.diagnostics().getFirst().source());
+            assertTrue(partial.diagnostics().getFirst().message().contains("allocatedFunctionalExchanges"));
         });
     }
 
@@ -176,10 +191,24 @@ class ComponentExchangeMapperTest {
     }
 
     @Test
-    void diagnosesServiceRejectedConnection() {
+    void delegatesSelfConnectionToServiceAndDiagnosesServiceRejection() {
         var fixture = componentExchange(Perspective.OPERATIONAL);
         fixture.exchange().setTarget(fixture.exchange().getSource());
-        assertRejected(fixture, transform(fixture));
+        var selfResult = transform(fixture);
+        var selfTarget = mapped(fixture.exchange(), selfResult);
+        assertTrue(QUERY.isComponentExchange(selfTarget));
+        assertTrue(selfResult.diagnostics().isEmpty(), selfResult.diagnostics().toString());
+        var entity = selfResult.traceability().lookupTarget(fixture.exchange().getSource()).orElseThrow();
+        assertSame(entity, QUERY.getComponentExchangeSource(selfTarget).getOwningUsage());
+        assertSame(entity, QUERY.getComponentExchangeTarget(selfTarget).getOwningUsage());
+        var directed = componentExchange(Perspective.LOGICAL);
+        ((ComponentPort) directed.exchange().getSourcePort()).setOrientation(OrientationPortKind.IN);
+        ((ComponentPort) directed.exchange().getTargetPort()).setOrientation(OrientationPortKind.OUT);
+        var result = transform(directed);
+        assertRejected(directed, result);
+        assertTrue(result.traceability().contains(directed.exchange().getSourcePort()));
+        assertTrue(result.traceability().contains(directed.exchange().getTargetPort()));
+        assertEquals("ERROR", result.diagnostics().getFirst().severity().name());
     }
 
     @Test
@@ -212,6 +241,7 @@ class ComponentExchangeMapperTest {
     private static void assertRejected(ComponentExchangeFixture fixture, TransformationResult result) {
         assertTrue(result.traceability().lookupTarget(fixture.exchange()).isEmpty());
         assertFalse(result.diagnostics().isEmpty());
+        assertTrue(result.traceability().isSkipped(fixture.exchange()));
         assertTrue(EObjectUtils.allContents(result.root()).stream().noneMatch(InterfaceUsage.class::isInstance));
     }
 
@@ -228,7 +258,8 @@ class ComponentExchangeMapperTest {
             inputs.remove(fixture.exchange());
             inputs.addFirst(fixture.exchange());
         }
+        var model = new CapellaForSysonResourceSet("Exchanges");
         return new TransformationEngine(new MapperRegistry(CapellaMapperCatalog.createMappers()),
-                new CapellaForSysonResourceSet().getResourceSet()).transformAll(inputs, "Exchanges");
+                model.getResourceSet()).transformAll(inputs, model.getDefaultStructure());
     }
 }

@@ -31,11 +31,13 @@ import java.util.logging.LogRecord;
 import java.util.logging.Logger;
 
 import org.eclipse.capella.sysmlv2.bridge.application.EquinoxTransformationService;
+import org.eclipse.capella.sysmlv2.bridge.application.EquinoxTransformationService.ModelTransformation;
 import org.eclipse.capella.sysmlv2.bridge.application.loading.CapellaModelLoadingUtils;
 import org.eclipse.capella.sysmlv2.bridge.application.loading.CapellaResourceLoader;
 import org.eclipse.capella.sysmlv2.bridge.application.loading.HeadlessSemanticEditingDomainProviders;
 import org.eclipse.capella.sysmlv2.bridge.application.reporting.TransformationReportingUtils;
 import org.eclipse.capella.sysmlv2.bridge.application.transformation.ModelTransformationUtils;
+import org.eclipse.syson.sysml.Element;
 import org.eclipse.syson.sysml.LibraryPackage;
 import org.eclipse.syson.sysml.SysmlFactory;
 import org.junit.jupiter.api.Test;
@@ -44,8 +46,12 @@ import org.obeonetwork.capella.sysmlv2.cli.ExitCodes;
 import org.obeonetwork.capella.sysmlv2.cli.TransformationCommandException;
 import org.obeonetwork.capella.sysmlv2.cli.TransformationRequest;
 import org.obeonetwork.capella.sysmlv2.loader.ModelLoadRequest;
+import org.obeonetwork.capella.sysmlv2.transformer.diagnostic.DiagnosticSeverity;
+import org.obeonetwork.capella.sysmlv2.transformer.diagnostic.TransformationDiagnostic;
 import org.obeonetwork.capella.sysmlv2.transformer.transformation.EObjectUtils;
+import org.obeonetwork.capella.sysmlv2.transformer.transformation.TransformationResult;
 import org.polarsys.capella.core.data.fa.FaFactory;
+import org.polarsys.capella.core.data.information.InformationFactory;
 import org.polarsys.capella.core.data.la.LaFactory;
 import org.polarsys.capella.core.data.la.LogicalArchitecture;
 import org.polarsys.capella.core.data.la.LogicalComponent;
@@ -53,14 +59,19 @@ import org.polarsys.capella.core.data.la.LogicalComponent;
 class ApplicationServicesTest {
 
     @Test
-    void logsSkippedChainWarningOnceWithoutFailingTransformation() {
-        var architecture = logicalArchitectureContaining(LaFactory.eINSTANCE.createLogicalComponent());
+    void logsSkippedChainWarningOnceWithoutFailingTransformation(@TempDir Path outputDirectory) throws IOException {
+        var component = LaFactory.eINSTANCE.createLogicalComponent();
+        var architecture = logicalArchitectureContaining(component);
         var functions = LaFactory.eINSTANCE.createLogicalFunctionPkg();
         architecture.setOwnedFunctionPkg(functions);
         var function = LaFactory.eINSTANCE.createLogicalFunction();
         functions.getOwnedLogicalFunctions().add(function);
         var chain = FaFactory.eINSTANCE.createFunctionalChain();
         function.getOwnedFunctionalChains().add(chain);
+        var realization = FaFactory.eINSTANCE.createFunctionalChainRealization();
+        realization.setSourceElement(chain);
+        realization.setTargetElement(FaFactory.eINSTANCE.createFunctionalChain());
+        chain.getOwnedFunctionalChainRealizations().add(realization);
         var records = new ArrayList<LogRecord>();
         var handler = new Handler() {
             @Override
@@ -79,15 +90,26 @@ class ApplicationServicesTest {
             }
         };
         var logger = Logger.getLogger(ModelTransformationUtils.class.getName());
+        var reportingLogger = Logger.getLogger(TransformationReportingUtils.class.getName());
         logger.addHandler(handler);
+        reportingLogger.addHandler(handler);
         try {
             var transformation = ModelTransformationUtils.transform(architecture, "Warnings");
-            assertEquals(0, transformation.errorCount());
+            assertTrue(transformation.result().diagnostics().stream()
+                    .noneMatch(diagnostic -> diagnostic.severity() == DiagnosticSeverity.ERROR));
             assertTrue(transformation.result().traceability().isSkipped(chain));
+            assertTrue(transformation.result().traceability().isSkipped(realization));
+            var input = Files.writeString(outputDirectory.resolve("input.zip"), "input archive");
+            TransformationReportingUtils.generate(transformation, new TransformationRequest(input, outputDirectory), Instant.now());
             assertEquals(1, records.stream().filter(logRecord -> logRecord.getLevel() == Level.WARNING
                     && logRecord.getMessage().contains("no involved functional exchanges")).count());
+            for (var diagnostic : transformation.result().diagnostics()) {
+                assertEquals(1, records.stream()
+                        .filter(logRecord -> logRecord.getMessage().equals(diagnostic.formattedMessage())).count());
+            }
         } finally {
             logger.removeHandler(handler);
+            reportingLogger.removeHandler(handler);
         }
     }
 
@@ -127,7 +149,8 @@ class ApplicationServicesTest {
         assertFalse(transformation.sources().isEmpty());
         assertTrue(transformation.result().traceability().lookupTarget(source)
                 .isPresent());
-        assertEquals(0, transformation.errorCount());
+        assertTrue(transformation.result().diagnostics().stream()
+                .noneMatch(diagnostic -> diagnostic.severity() == DiagnosticSeverity.ERROR));
     }
 
     @Test
@@ -170,15 +193,59 @@ class ApplicationServicesTest {
         assertTrue(instanceReport.contains("### Logical\n"));
         assertTrue(instanceReport.contains("| Structure | LogicalComponent | 1 | 1 (100.00%) |"));
         assertTrue(instanceReport.contains("### Library Usage"));
-        assertTrue(instanceReport.contains("Distinct mapper-covered Arcadia definitions used: **2/8 (25.00%)**"));
+        assertTrue(instanceReport.contains("Distinct mapper-covered Arcadia definitions used: **2/9 (22.22%)**"));
         assertTrue(instanceReport.contains("#### Mapper-covered Arcadia definitions not used"));
         assertTrue(coverageReport.contains("Assessed Arcadia definitions: **14/15 (93.33%)**"));
-        assertTrue(coverageReport.contains("Implemented: 8, candidates: 1, explicit non-mappings: 5, unassessed: 1"));
+        assertTrue(coverageReport.contains("Implemented: 9, candidates: 0, explicit non-mappings: 5, unassessed: 1"));
         assertTrue(coverageReport.contains("#### Implemented"));
         assertTrue(coverageReport.contains("#### Candidates"));
         assertTrue(coverageReport.contains("#### Explicit non-mappings"));
         assertTrue(coverageReport.contains("#### Unassessed\n\n- Arcadia::NewConcept\n"));
-        assertTrue(coverageReport.contains("#### Candidates\n\n- Arcadia::Mission\n"));
+        assertFalse(coverageReport.contains("#### Candidates\n\n- Arcadia::Mission\n"));
+    }
+
+    @Test
+    void reportingServicePersistsPartialModelAndRejectsExportFailure(@TempDir Path outputDirectory) throws IOException {
+        var architecture = logicalArchitectureContaining(LaFactory.eINSTANCE.createLogicalComponent());
+        var data = InformationFactory.eINSTANCE.createDataPkg();
+        architecture.setOwnedDataPkg(data);
+        var item = InformationFactory.eINSTANCE.createExchangeItem();
+        data.getOwnedExchangeItems().add(item);
+        var realization = InformationFactory.eINSTANCE.createInformationRealization();
+        realization.setSourceElement(item);
+        item.getOwnedInformationRealizations().add(realization);
+        var transformation = ModelTransformationUtils.transform(architecture, "InvalidRealization");
+        assertTrue(transformation.result().traceability().isExcluded(realization));
+        assertFalse(transformation.result().traceability().isSkipped(realization));
+        var input = Files.writeString(outputDirectory.resolve("input.zip"), "input archive");
+
+        var result = transformation.result();
+        var diagnostics = new ArrayList<>(result.diagnostics());
+        diagnostics.add(TransformationDiagnostic.error(item, "Mapping error"));
+        var partialResult = new TransformationResult(result.root(), diagnostics,
+                result.traceability(), result.generatedElementCount(), result.generatedElementCountExcludingDefaultStructure());
+        var partial = new ModelTransformation(transformation.modelName(), transformation.sources(),
+                transformation.targetModel(), transformation.mappers(), partialResult);
+        var summary = TransformationReportingUtils.generate(
+                partial, new TransformationRequest(input, outputDirectory), Instant.now());
+
+        assertEquals(1, summary.errorCount());
+        assertTrue(Files.isRegularFile(outputDirectory.resolve("InvalidRealization.sysml.xmi")));
+        assertTrue(transformation.result().traceability().isExcluded(realization));
+        var report = Files.readString(outputDirectory.resolve(".capella2sysmlv2/transformation-instance-report.md"));
+        assertTrue(report.contains("Outcome: **Completed with mapping errors**"));
+        assertTrue(report.contains("| ERROR |"));
+        assertTrue(report.contains("Mapping error"));
+
+        var freshTransformation = ModelTransformationUtils.transform(architecture, "InvalidRealization");
+        var mappedItem = (Element) freshTransformation.result().traceability().lookupTarget(item).orElseThrow();
+        var danglingTyping = SysmlFactory.eINSTANCE.createFeatureTyping();
+        var detachedType = SysmlFactory.eINSTANCE.createItemDefinition();
+        detachedType.setDeclaredName("Detached");
+        danglingTyping.setType(detachedType);
+        mappedItem.getOwnedRelationship().add(danglingTyping);
+        assertThrows(IllegalStateException.class, () -> TransformationReportingUtils.generate(
+                freshTransformation, new TransformationRequest(input, outputDirectory), Instant.now()));
     }
 
     @Test

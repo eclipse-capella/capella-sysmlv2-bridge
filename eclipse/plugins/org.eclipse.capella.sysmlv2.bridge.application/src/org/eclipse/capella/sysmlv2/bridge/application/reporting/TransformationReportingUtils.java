@@ -15,6 +15,7 @@ package org.eclipse.capella.sysmlv2.bridge.application.reporting;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.security.DigestInputStream;
 import java.security.MessageDigest;
@@ -49,6 +50,7 @@ import org.obeonetwork.capella.sysmlv2.transformer.reporting.TransformationCover
 import org.obeonetwork.capella.sysmlv2.transformer.reporting.TransformationInstanceReport;
 import org.obeonetwork.capella.sysmlv2.transformer.transformation.EObjectUtils;
 import org.obeonetwork.capella.sysmlv2.transformer.transformation.TransformationResult;
+import org.polarsys.capella.common.data.modellingcore.ModellingcorePackage;
 
 public final class TransformationReportingUtils {
 
@@ -80,27 +82,25 @@ public final class TransformationReportingUtils {
     public static TransformationSummary generate(ModelTransformation transformation, TransformationRequest request, Instant startedAt) {
         LOGGER.info("Starting reporting workflow");
         var outputDirectory = request.outputDirectory().toAbsolutePath().normalize();
-        var outputModel = outputDirectory
-                .resolve(transformation.modelName() + ".sysml.xmi");
         var report = TransformationCoverageAnalyzer.analyze(
                 CapellaSemanticPackageDiscoveryUtils.discover(),
                 transformation.mappers(), transformation.targetModel().getArcadiaLibrary(),
-                CapellaMapperCatalog.getAlignmentCatalog());
+                CapellaMapperCatalog.getAlignmentCatalog(), ModellingcorePackage.Literals.ABSTRACT_TRACE);
 
         var instance = TransformationInstanceAnalyzer.analyze(transformation, report);
         var inputChecksum = checksum(request.inputZip());
         Optional<String> outputChecksum = Optional.empty();
         Optional<RuntimeException> exportFailure = Optional.empty();
-        if (instance.diagnostics().stream().noneMatch(diagnostic -> diagnostic.severity() == DiagnosticSeverity.ERROR)) {
-            try {
-                persistAndValidate(transformation.result(), transformation.targetModel(), outputModel);
-                outputChecksum = Optional.of(checksum(outputModel));
-            } catch (RuntimeException exception) {
-                exportFailure = Optional.of(exception);
-                var diagnostics = new ArrayList<>(instance.diagnostics());
-                diagnostics.add(TransformationDiagnostic.error(null, "Output export failed: " + exception.getMessage()));
-                instance = new TransformationInstanceReport(instance.elements(), diagnostics, instance.usedLibraryClasses());
-            }
+        try {
+            var outputModel = resolveOutputModel(outputDirectory, transformation.modelName());
+            persistAndValidate(transformation.result(), transformation.targetModel(), outputModel);
+            outputChecksum = Optional.of(checksum(outputModel));
+        } catch (RuntimeException exception) {
+            exportFailure = Optional.of(exception);
+            var diagnostics = new ArrayList<>(instance.diagnostics());
+            diagnostics.add(TransformationDiagnostic.error(null, "Output export failed: " + exception.getMessage()));
+            instance = new TransformationInstanceReport(instance.elements(), diagnostics, instance.usedLibraryClasses(),
+                    instance.generatedElementCount(), instance.generatedElementCountExcludingDefaultStructure());
         }
         var metadata = new RunMetadata(transformation.modelName(), startedAt, inputChecksum, outputChecksum);
         writeReports(instance, report, metadata, outputDirectory.resolve(".capella2sysmlv2"));
@@ -108,13 +108,30 @@ public final class TransformationReportingUtils {
             throw exception;
         });
         var errorCount = instance.diagnostics().stream().filter(diagnostic -> diagnostic.severity() == DiagnosticSeverity.ERROR).count();
-        if (errorCount > 0) {
-            throw new IllegalStateException("Transformation produced " + errorCount + " error diagnostic(s)");
-        }
-
-        var summary = new TransformationSummary(instance.coverageSummary(report), transformation.errorCount());
+        var summary = new TransformationSummary(instance.coverageSummary(), Math.toIntExact(errorCount),
+                instance.generatedElementCount(), instance.generatedElementCountExcludingDefaultStructure());
         LOGGER.info("Reporting workflow completed");
         return summary;
+    }
+
+    private static Path resolveOutputModel(Path outputDirectory, String modelName) {
+        var invalidName = "Invalid Capella model name for the SysML XMI output filename";
+        var driveQualified = modelName.length() >= 2 && modelName.substring(0, 2).matches("[A-Za-z]:");
+        if (modelName.isBlank() || modelName.equals(".") || modelName.equals("..")
+                || modelName.indexOf('/') >= 0 || modelName.indexOf('\\') >= 0 || driveQualified) {
+            throw new IllegalArgumentException(invalidName + ". Expected a single filename component.");
+        }
+
+        Path outputModel;
+        try {
+            outputModel = outputDirectory.resolve(modelName + ".sysml.xmi").normalize();
+        } catch (InvalidPathException exception) {
+            throw new IllegalArgumentException(invalidName + ". " + exception.getReason(), exception);
+        }
+        if (!outputDirectory.equals(outputModel.getParent())) {
+            throw new IllegalArgumentException(invalidName + ". Expected a file directly inside the output directory.");
+        }
+        return outputModel;
     }
 
     private static Map<String, AlignmentStatus> assessArcadiaConcepts(TransformationCoverageReport report) {
