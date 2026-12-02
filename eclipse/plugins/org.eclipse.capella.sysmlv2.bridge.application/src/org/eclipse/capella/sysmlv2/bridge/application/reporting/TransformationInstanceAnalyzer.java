@@ -12,7 +12,6 @@
  *******************************************************************************/
 package org.eclipse.capella.sysmlv2.bridge.application.reporting;
 
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.IdentityHashMap;
@@ -62,7 +61,7 @@ public final class TransformationInstanceAnalyzer {
         var mapperRegistry = new MapperRegistry(transformation.mappers());
         var result = transformation.result();
         var traceability = result.traceability();
-        var diagnostics = new ArrayList<>(result.diagnostics());
+        var diagnostics = result.diagnostics();
         var sourcesWithErrors = Collections.newSetFromMap(new IdentityHashMap<EObject, Boolean>());
         diagnostics.stream()
                 .filter(diagnostic -> diagnostic.severity() == DiagnosticSeverity.ERROR)
@@ -74,9 +73,6 @@ public final class TransformationInstanceAnalyzer {
                 .map(source -> {
                     boolean unsupported = meta.isUnsupported(source);
                     var status = status(source, traceability, unsupported, mapperRegistry, sourcesWithErrors.contains(source));
-                    if (status == ElementMappingOutcome.ERROR && sourcesWithErrors.add(source)) {
-                        diagnostics.add(TransformationDiagnostic.error(source, "Mapping produced neither a result nor an intentional skip"));
-                    }
                     return new ElementOutcome(source.eClass(), perspective(source), modelPackage(source), status, !unsupported);
                 }).toList();
 
@@ -90,6 +86,7 @@ public final class TransformationInstanceAnalyzer {
                 .map(Definition.class::cast)
                 .distinct()
                 .map(Definition::getQualifiedName)
+                .filter(Objects::nonNull)
                 .filter(mapperTargets::contains)
                 .collect(Collectors.toSet());
         return new TransformationInstanceReport(elements, diagnostics, used,

@@ -79,12 +79,7 @@ public final class FunctionalExchangeMapper extends ElementMapper<FunctionalExch
         var from = mappedEndpoint(endpoints.getFirst(), context);
         var to = mappedEndpoint(endpoints.getLast(), context);
 
-        var target = CREATION_SERVICE.createFunctionalExchange(from, to);
-
-        if (target == null) {
-            context.diagnostics().addError(source, "Unable to create functional exchange");
-        }
-        return target;
+        return CREATION_SERVICE.createFunctionalExchange(from, to);
     }
 
     private static Feature mappedEndpoint(EObject source, TransformationContext context) {

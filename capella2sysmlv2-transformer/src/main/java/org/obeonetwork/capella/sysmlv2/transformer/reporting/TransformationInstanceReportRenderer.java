@@ -83,8 +83,10 @@ public final class TransformationInstanceReportRenderer {
         var errors = instance.diagnostics().stream().filter(diagnostic -> diagnostic.severity() == DiagnosticSeverity.ERROR).count();
         var outcome = "Succeeded";
 
-        if (errors > 0 || metadata.outputChecksum().isEmpty()) {
+        if (metadata.outputChecksum().isEmpty()) {
             outcome = "Failed";
+        } else if (errors > 0) {
+            outcome = "Completed with mapping errors";
         } else if (warnings > 0) {
             outcome = "Succeeded with warnings";
         }
@@ -100,9 +102,10 @@ public final class TransformationInstanceReportRenderer {
             result.append("\n\nNo diagnostics were reported.\n");
         } else {
             result.append("\n\n| Severity | Source | Message |\n| --- | --- | --- |\n");
-            instance.diagnostics().forEach(diagnostic -> result.append("| ").append(diagnostic.severity()).append(" | ")
-                    .append(escape(Optional.ofNullable(diagnostic.source()).map(EcoreUtil::getURI).map(Object::toString).orElse("Transformation")))
-                    .append(" | ").append(escape(diagnostic.formattedMessage())).append(" |\n"));
+            instance.diagnostics().forEach(diagnostic -> result.append("| ").append(diagnostic.severity())
+                    .append(" | ").append(escape(Optional.ofNullable(diagnostic.source()).map(EcoreUtil::getURI).map(Object::toString).orElse("Transformation")))
+                    .append(" | ").append(escape(diagnostic.formattedMessage()))
+                    .append(" |\n"));
         }
         return result.toString();
     }

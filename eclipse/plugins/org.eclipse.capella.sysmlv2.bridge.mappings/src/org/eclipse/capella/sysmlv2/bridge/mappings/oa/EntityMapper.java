@@ -67,19 +67,10 @@ public final class EntityMapper extends ElementMapper<Entity, PartUsage> {
             parent = context.modelStructure().operationalAnalysis().perspectivePackage();
         }
 
-        PartUsage target;
         if (source.isActor()) {
-            target = COMMON_CREATION_SERVICE.createActor(parent);
-        } else {
-            target = COMMON_CREATION_SERVICE.createComponent(parent);
+            return COMMON_CREATION_SERVICE.createActor(parent);
         }
-
-        if (target == null) {
-            context.diagnostics().addError(source, "Unable to create an Operational Entity");
-            return null;
-        }
-
-        return target;
+        return COMMON_CREATION_SERVICE.createComponent(parent);
     }
 
     @Override

@@ -68,14 +68,12 @@ public final class FunctionalChainMapper extends ElementMapper<FunctionalChain, 
                 .toList();
         // The service derives containment from the exchanges and ignores its container argument.
         var target = CREATION_SERVICE.createFunctionalChain((FlowUsage) exchanges.getFirst(), exchanges);
-        if (target == null) {
-            context.diagnostics().addError(source, "Unable to create functional chain");
-            return null;
+        if (target != null) {
+            source.getOwnedFunctionalChainInvolvements().stream()
+                    .filter(FunctionalChainInvolvementLink.class::isInstance)
+                    .filter(involvement -> involvedExchanges.contains(involvement.getInvolved()))
+                    .forEach(traceability::markMapped);
         }
-        source.getOwnedFunctionalChainInvolvements().stream()
-                .filter(FunctionalChainInvolvementLink.class::isInstance)
-                .filter(involvement -> involvedExchanges.contains(involvement.getInvolved()))
-                .forEach(traceability::markMapped);
         return target;
     }
 

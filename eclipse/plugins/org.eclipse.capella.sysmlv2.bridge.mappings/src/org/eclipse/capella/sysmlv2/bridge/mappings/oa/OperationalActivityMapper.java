@@ -63,11 +63,7 @@ public final class OperationalActivityMapper extends ElementMapper<OperationalAc
                 .map(parent -> MapperUtils.require(context.traceability(), parent, ActionUsage.class))
                 .orElseGet(() -> context.modelStructure().operationalAnalysis().rootFunction());
 
-        var target = COMMON_CREATION_SERVICE.createFunction(targetParent);
-        if (target == null) {
-            context.diagnostics().addError(source, "Unable to create an Operational Activity function");
-        }
-        return target;
+        return COMMON_CREATION_SERVICE.createFunction(targetParent);
     }
 
     @Override

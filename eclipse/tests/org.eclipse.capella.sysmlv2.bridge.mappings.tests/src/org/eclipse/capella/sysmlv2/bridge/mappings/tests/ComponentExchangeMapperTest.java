@@ -41,7 +41,9 @@ import org.obeonetwork.capella.sysmlv2.transformer.transformation.EObjectUtils;
 import org.obeonetwork.capella.sysmlv2.transformer.transformation.TransformationResult;
 import org.polarsys.capella.core.data.fa.ComponentExchange;
 import org.polarsys.capella.core.data.fa.ComponentExchangeKind;
+import org.polarsys.capella.core.data.fa.ComponentPort;
 import org.polarsys.capella.core.data.fa.FaFactory;
+import org.polarsys.capella.core.data.fa.OrientationPortKind;
 import org.polarsys.capella.core.data.information.InformationFactory;
 import org.polarsys.capella.core.data.la.LogicalArchitecture;
 import org.polarsys.capella.core.data.la.LogicalComponent;
@@ -189,7 +191,7 @@ class ComponentExchangeMapperTest {
     }
 
     @Test
-    void mapsServiceAcceptedSelfConnection() {
+    void delegatesSelfConnectionToServiceAndDiagnosesServiceRejection() {
         var fixture = componentExchange(Perspective.OPERATIONAL);
         fixture.exchange().setTarget(fixture.exchange().getSource());
         var selfResult = transform(fixture);
@@ -199,6 +201,14 @@ class ComponentExchangeMapperTest {
         var entity = selfResult.traceability().lookupTarget(fixture.exchange().getSource()).orElseThrow();
         assertSame(entity, QUERY.getComponentExchangeSource(selfTarget).getOwningUsage());
         assertSame(entity, QUERY.getComponentExchangeTarget(selfTarget).getOwningUsage());
+        var directed = componentExchange(Perspective.LOGICAL);
+        ((ComponentPort) directed.exchange().getSourcePort()).setOrientation(OrientationPortKind.IN);
+        ((ComponentPort) directed.exchange().getTargetPort()).setOrientation(OrientationPortKind.OUT);
+        var result = transform(directed);
+        assertRejected(directed, result);
+        assertTrue(result.traceability().contains(directed.exchange().getSourcePort()));
+        assertTrue(result.traceability().contains(directed.exchange().getTargetPort()));
+        assertEquals("ERROR", result.diagnostics().getFirst().severity().name());
     }
 
     @Test
@@ -231,6 +241,7 @@ class ComponentExchangeMapperTest {
     private static void assertRejected(ComponentExchangeFixture fixture, TransformationResult result) {
         assertTrue(result.traceability().lookupTarget(fixture.exchange()).isEmpty());
         assertFalse(result.diagnostics().isEmpty());
+        assertTrue(result.traceability().isSkipped(fixture.exchange()));
         assertTrue(EObjectUtils.allContents(result.root()).stream().noneMatch(InterfaceUsage.class::isInstance));
     }
 

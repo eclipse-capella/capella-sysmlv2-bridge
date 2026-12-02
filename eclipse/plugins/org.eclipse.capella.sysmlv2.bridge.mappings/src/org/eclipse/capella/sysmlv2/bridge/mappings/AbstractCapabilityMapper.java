@@ -69,14 +69,9 @@ public abstract class AbstractCapabilityMapper<S extends AbstractCapability> ext
             case null, default -> null;
         };
         if (perspective == null) {
-            context.diagnostics().addError(source, "Unable to find a supported owning architecture for capability");
-            return null;
+            throw new IllegalStateException("Unable to find a supported owning architecture for capability");
         }
-        var target = CREATION_SERVICE.createCapability(perspective.capabilitiesPackage());
-        if (target == null) {
-            context.diagnostics().addError(source, "Unable to create capability");
-        }
-        return target;
+        return CREATION_SERVICE.createCapability(perspective.capabilitiesPackage());
     }
 
     @Override

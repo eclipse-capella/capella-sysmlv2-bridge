@@ -136,10 +136,12 @@ The directory is created automatically when necessary.
 |4 |Project preparation failure
 |5 |Capella model loading failure
 |6 |Arcadia library loading failure
-|7 |Transformation failure
+|7 |Transformation setup, reporting, output persistence, or reload validation failure
 |===
 
-For the IFE sample, a successful execution reports:
+Recoverable element and feature mapping failures retain their diagnostic severity. The tool skips affected elements and links that require them, keeps valid shared prerequisites, and writes the remaining model. A partial model that passes reload validation returns exit code `0`. Review diagnostics and `transformation-instance-report.md` for mapping errors and omissions.
+
+For the IFE sample, a completed execution reports:
 
 [source,text]
 ----
@@ -148,7 +150,7 @@ For the IFE sample, a successful execution reports:
 [INFO] Created meta report: /path/to/output/.capella2sysmlv2/transformation-meta-report.md
 [INFO] Reporting workflow completed
 Transformed <mapped> of <transformable> transformable elements (<percentage>%). Total source elements: <total>.
-Errors: 0
+Errors: 1
 ----
 
 The meta report contains the Arcadia library concept assessment and lists unassessed concepts.
