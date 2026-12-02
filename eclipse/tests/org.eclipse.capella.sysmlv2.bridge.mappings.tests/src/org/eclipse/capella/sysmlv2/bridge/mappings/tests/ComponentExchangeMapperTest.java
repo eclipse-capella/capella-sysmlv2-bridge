@@ -189,10 +189,16 @@ class ComponentExchangeMapperTest {
     }
 
     @Test
-    void diagnosesServiceRejectedConnection() {
+    void mapsServiceAcceptedSelfConnection() {
         var fixture = componentExchange(Perspective.OPERATIONAL);
         fixture.exchange().setTarget(fixture.exchange().getSource());
-        assertRejected(fixture, transform(fixture));
+        var selfResult = transform(fixture);
+        var selfTarget = mapped(fixture.exchange(), selfResult);
+        assertTrue(QUERY.isComponentExchange(selfTarget));
+        assertTrue(selfResult.diagnostics().isEmpty(), selfResult.diagnostics().toString());
+        var entity = selfResult.traceability().lookupTarget(fixture.exchange().getSource()).orElseThrow();
+        assertSame(entity, QUERY.getComponentExchangeSource(selfTarget).getOwningUsage());
+        assertSame(entity, QUERY.getComponentExchangeTarget(selfTarget).getOwningUsage());
     }
 
     @Test
