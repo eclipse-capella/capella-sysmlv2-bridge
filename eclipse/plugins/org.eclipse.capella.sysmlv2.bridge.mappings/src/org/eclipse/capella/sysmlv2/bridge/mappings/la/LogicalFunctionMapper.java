@@ -63,11 +63,7 @@ public final class LogicalFunctionMapper extends ElementMapper<LogicalFunction, 
                 .map(parent -> MapperUtils.require(context.traceability(), parent, ActionUsage.class))
                 .orElseGet(() -> context.modelStructure().logicalArchitecture().rootFunction());
 
-        var target = COMMON_CREATION_SERVICE.createFunction(targetParent);
-        if (target == null) {
-            context.diagnostics().addError(source, "Unable to create a Logical Function");
-        }
-        return target;
+        return COMMON_CREATION_SERVICE.createFunction(targetParent);
     }
 
     @Override

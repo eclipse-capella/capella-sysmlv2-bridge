@@ -146,11 +146,11 @@ The registry uses the mapper's typed Java source class.
 
 Sources are indexed by object identity and duplicates are ignored. Independent sources retain encounter order. Each mapper declares its creation prerequisites through `getCreationDependencies(source)`, using read-only source inspection without traceability. Only prerequisites in the supplied scope can be constructed.
 
-The engine recursively resolves dependencies with `CONSTRUCTING`, `READY`, and `FAILED` states. It creates and registers each successful target once. Missing, unsupported, excluded, failed, or out-of-scope prerequisites prevent dependent creation and produce a diagnostic identifying the prerequisite. Cycles report their active source path and fail the affected chain while unrelated sources continue. Discovery and creation exceptions, and null results, exclude the source without retries or placeholders.
+The engine recursively resolves dependencies with `CONSTRUCTING`, `READY`, and `SKIPPED` states. It creates and registers each successful target once. Missing, unsupported, skipped, or out-of-scope prerequisites skip dependent creation and produce a warning identifying the prerequisite. Cycles report their active source path and skip the affected chain while independent sources continue. Discovery and creation exceptions, and null results, skip the source without retries or placeholders. Capella for SysON services are responsible for keeping the target model consistent when a call fails. `createAndRegister` records creation failures, including null service results and exceptions, as error diagnostics. Mappers explicitly mark intentional omissions as skipped.
 
 Functions and components select the nearest compatible source ancestor within their perspective, traversing unmapped packages. Architecture roots reuse the targets from the loaded project template without a parent dependency. Other elements pass the selected mapped ancestor to their existing creation service; only absence of a compatible source ancestor permits the existing perspective fallback. Ports require their mapped owners and set direction during creation. Creation services own containment: their results are never relocated to reproduce the Capella hierarchy.
 
-After every construction attempt finishes, successful targets receive their feature mappings once, in construction-completion order. Names, descriptions, allocations, and realizations remain feature mappings. Cross-reference feature mappings do not contribute construction dependencies. Feature failures produce diagnostics while subsequent mappings continue.
+After every construction attempt finishes, successful targets receive their feature mappings once, in construction-completion order. Names, descriptions, allocations, and realizations remain feature mappings. Cross-reference feature mappings do not contribute construction dependencies. Mapping diagnostics retain their severity while subsequent mappings continue. Mappings that handle individual missing values retain their valid values. Allocations and realizations requiring skipped endpoints are omitted and reported.
 
 The public services are concrete single implementations: `TransformationContext`, `Traceability`, `DiagnosticsCollector`, and `MapperRegistry`. `ElementMapper` exposes `getCreationDependencies`, `createAndRegister`, and `mapFeatures`; `FeatureMapping` stores coverage metadata and a context-aware action. Catalog registration requires no priorities. Coverage-report containment fields still describe the Capella metamodel.
 The transformation context contains the model structure, identity-based traceability, diagnostics, and exclusion state. It does not contain transformation options or a deferred reference resolver.
@@ -245,7 +245,7 @@ org.eclipse.capella.sysmlv2.bridge.product.7.0.1/linux/gtk/x86_64/capella2sysmlv
   /tmp/capella2sysmlv2-output
 ----
 
-Check for `Errors: 0` and compare the CLI coverage summary with `output/.capella2sysmlv2/transformation-instance-report.md`.
+Review the reported error count and diagnostics, and compare the CLI coverage summary with `output/.capella2sysmlv2/transformation-instance-report.md`.
 
 === Registering a Mapper
 
@@ -257,6 +257,10 @@ Every successful transformation writes two Markdown reports under `OUTPUT_DIRECT
 
 * `transformation-instance-report.md` records the input model coverage, diagnostics and Arcadia library usage for the run. The CLI prints the same input model coverage and the error count.
 * `transformation-meta-report.md` describes Capella metaclass and feature mappings, alignments and the Arcadia library concept assessment. Each library concept is classified as implemented, a backlog candidate, explicitly not mapped, or unassessed.
+
+Recoverable mapping failures allow a partial model to be saved and return exit code `0` after reload validation. Logs and `transformation-instance-report.md` identify omitted elements, features, and prerequisite failures. Input loading, transformation setup, report generation, persistence, and reload validation failures still return a nonzero exit code.
+
+`ModelTransformationUtils.transform` logs the diagnostics recorded during transformation. `TransformationInstanceAnalyzer` reads the recorded outcomes without changing traceability or adding diagnostics.
 
 Mapper declarations that reference an unknown Arcadia concept or feature cause report generation to fail.
 

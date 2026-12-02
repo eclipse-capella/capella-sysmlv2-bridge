@@ -91,18 +91,16 @@ public final class TransformationReportingUtils {
         var inputChecksum = checksum(request.inputZip());
         Optional<String> outputChecksum = Optional.empty();
         Optional<RuntimeException> exportFailure = Optional.empty();
-        if (instance.diagnostics().stream().noneMatch(diagnostic -> diagnostic.severity() == DiagnosticSeverity.ERROR)) {
-            try {
-                var outputModel = resolveOutputModel(outputDirectory, transformation.modelName());
-                persistAndValidate(transformation.result(), transformation.targetModel(), outputModel);
-                outputChecksum = Optional.of(checksum(outputModel));
-            } catch (RuntimeException exception) {
-                exportFailure = Optional.of(exception);
-                var diagnostics = new ArrayList<>(instance.diagnostics());
-                diagnostics.add(TransformationDiagnostic.error(null, "Output export failed: " + exception.getMessage()));
-                instance = new TransformationInstanceReport(instance.elements(), diagnostics, instance.usedLibraryClasses(),
-                        instance.generatedElementCount(), instance.generatedElementCountExcludingDefaultStructure());
-            }
+        try {
+            var outputModel = resolveOutputModel(outputDirectory, transformation.modelName());
+            persistAndValidate(transformation.result(), transformation.targetModel(), outputModel);
+            outputChecksum = Optional.of(checksum(outputModel));
+        } catch (RuntimeException exception) {
+            exportFailure = Optional.of(exception);
+            var diagnostics = new ArrayList<>(instance.diagnostics());
+            diagnostics.add(TransformationDiagnostic.error(null, "Output export failed: " + exception.getMessage()));
+            instance = new TransformationInstanceReport(instance.elements(), diagnostics, instance.usedLibraryClasses(),
+                    instance.generatedElementCount(), instance.generatedElementCountExcludingDefaultStructure());
         }
         var metadata = new RunMetadata(transformation.modelName(), startedAt, inputChecksum, outputChecksum);
         writeReports(instance, report, metadata, outputDirectory.resolve(".capella2sysmlv2"));
@@ -110,11 +108,7 @@ public final class TransformationReportingUtils {
             throw exception;
         });
         var errorCount = instance.diagnostics().stream().filter(diagnostic -> diagnostic.severity() == DiagnosticSeverity.ERROR).count();
-        if (errorCount > 0) {
-            throw new IllegalStateException("Transformation produced " + errorCount + " error diagnostic(s)");
-        }
-
-        var summary = new TransformationSummary(instance.coverageSummary(), transformation.errorCount(),
+        var summary = new TransformationSummary(instance.coverageSummary(), Math.toIntExact(errorCount),
                 instance.generatedElementCount(), instance.generatedElementCountExcludingDefaultStructure());
         LOGGER.info("Reporting workflow completed");
         return summary;

@@ -73,19 +73,10 @@ public final class SystemComponentMapper extends ElementMapper<SystemComponent, 
             parent = context.modelStructure().systemAnalysis().systemPart().orElseThrow();
         }
 
-        PartUsage target;
         if (source.isActor()) {
-            target = saMutationService.createActorSA(parent);
-        } else {
-            target = saMutationService.createComponentSA(parent);
+            return saMutationService.createActorSA(parent);
         }
-
-        if (target == null) {
-            context.diagnostics().addError(source, "Unable to create a System Component");
-            return null;
-        }
-
-        return target;
+        return saMutationService.createComponentSA(parent);
     }
 
     @Override

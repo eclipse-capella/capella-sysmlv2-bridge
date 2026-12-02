@@ -138,7 +138,7 @@ class CapabilityMapperTest {
     }
 
     @Test
-    void missingFailedAndWronglyTypedChainReferencesRemainErrors() {
+    void missingFailedAndWronglyTypedChainReferencesProduceErrors() {
         for (var status : List.of("missing", "failed", "wrong type")) {
             var architecture = CtxFactory.eINSTANCE.createSystemAnalysis();
             var pkg = CtxFactory.eINSTANCE.createCapabilityPkg();

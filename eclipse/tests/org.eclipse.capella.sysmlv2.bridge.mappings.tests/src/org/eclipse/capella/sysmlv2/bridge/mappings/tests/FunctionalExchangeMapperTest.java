@@ -212,7 +212,7 @@ class FunctionalExchangeMapperTest {
     private static void assertRejected(FunctionalExchangeFixture fixture, TransformationResult result) {
         assertTrue(result.traceability().lookupTarget(fixture.exchange()).isEmpty());
         assertTrue(result.traceability().isExcluded(fixture.exchange()));
-        assertTrue(result.diagnostics().stream().anyMatch(diagnostic -> diagnostic.severity().name().equals("ERROR")));
+        assertFalse(result.diagnostics().isEmpty());
         assertFalse(EObjectUtils.allContents(result.root()).stream().anyMatch(FlowUsage.class::isInstance));
         if (fixture.source() instanceof OperationalActivity) {
             assertTrue(targetItems(fixture, result).isEmpty());

@@ -54,13 +54,11 @@ public final class ExchangeItemMapper extends ElementMapper<ExchangeItem, ItemUs
     protected ItemUsage createTarget(ExchangeItem source, TransformationContext context) {
         var architecture = owningArchitecture(source);
         if (architecture == null) {
-            context.diagnostics().addError(source, "Unable to find the owning Capella architecture for exchange item");
-            return null;
+            throw new IllegalStateException("Unable to find the owning Capella architecture for exchange item");
         }
         var dataPackage = dataPackage(architecture, context);
         if (dataPackage == null) {
-            context.diagnostics().addError(source, "Unsupported owning Capella architecture for exchange item");
-            return null;
+            throw new IllegalStateException("Unsupported owning Capella architecture for exchange item");
         }
         return CREATION_SERVICE.createNewExchangeItem(dataPackage);
     }

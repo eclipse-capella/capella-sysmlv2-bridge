@@ -76,19 +76,10 @@ public final class LogicalComponentMapper extends ElementMapper<LogicalComponent
             parent = context.modelStructure().logicalArchitecture().systemPart().orElseThrow();
         }
 
-        PartUsage target;
         if (source.isActor()) {
-            target = COMMON_CREATION_SERVICE.createActor(parent);
-        } else {
-            target = laMutationService.createComponentLA(parent);
+            return COMMON_CREATION_SERVICE.createActor(parent);
         }
-
-        if (target == null) {
-            context.diagnostics().addError(source, "Unable to create an Logical Component");
-            return null;
-        }
-
-        return target;
+        return laMutationService.createComponentLA(parent);
     }
 
     @Override

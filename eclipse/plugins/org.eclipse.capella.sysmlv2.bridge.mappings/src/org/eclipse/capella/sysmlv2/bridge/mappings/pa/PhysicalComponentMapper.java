@@ -76,19 +76,10 @@ public final class PhysicalComponentMapper extends ElementMapper<PhysicalCompone
             parent = context.modelStructure().physicalArchitecture().systemPart().orElseThrow();
         }
 
-        PartUsage target;
         if (source.isActor()) {
-            target = COMMON_CREATION_SERVICE.createActor(parent);
-        } else {
-            target = COMMON_CREATION_SERVICE.createComponent(parent);
+            return COMMON_CREATION_SERVICE.createActor(parent);
         }
-
-        if (target == null) {
-            context.diagnostics().addError(source, "Unable to create a Physical Component");
-            return null;
-        }
-
-        return target;
+        return COMMON_CREATION_SERVICE.createComponent(parent);
     }
 
     @Override

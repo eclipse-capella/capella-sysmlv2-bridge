@@ -68,11 +68,7 @@ public final class PhysicalFunctionMapper extends ElementMapper<PhysicalFunction
                 .map(parent -> MapperUtils.require(context.traceability(), parent, ActionUsage.class))
                 .orElseGet(() -> context.modelStructure().physicalArchitecture().rootFunction());
 
-        var target = COMMON_CREATION_SERVICE.createFunction(targetParent);
-        if (target == null) {
-            context.diagnostics().addError(source, "Unable to create a Physical Function");
-        }
-        return target;
+        return COMMON_CREATION_SERVICE.createFunction(targetParent);
     }
 
     /**

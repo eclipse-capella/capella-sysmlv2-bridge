@@ -80,16 +80,9 @@ public final class ComponentExchangeMapper extends ElementMapper<ComponentExchan
         if (source instanceof CommunicationMean) {
             endpointType = PartUsage.class;
         }
-        return createExchange(source, MapperUtils.require(context.traceability(), endpoints.getFirst(), endpointType),
-                MapperUtils.require(context.traceability(), endpoints.getLast(), endpointType), context);
-    }
-
-    private InterfaceUsage createExchange(ComponentExchange source, Feature from, Feature to, TransformationContext context) {
-        var target = CREATION_SERVICE.createComponentExchange(from, to);
-        if (target == null) {
-            context.diagnostics().addError(source, "Unable to create component exchange");
-        }
-        return target;
+        var from = MapperUtils.require(context.traceability(), endpoints.getFirst(), endpointType);
+        var to = MapperUtils.require(context.traceability(), endpoints.getLast(), endpointType);
+        return CREATION_SERVICE.createComponentExchange(from, to);
     }
 
     @Override
