@@ -12,14 +12,12 @@
  *******************************************************************************/
 package org.eclipse.capella.sysmlv2.bridge.mappings;
 
-import static org.eclipse.capella.sysmlv2.bridge.mappings.MapperConstants.ARCADIA_MISSION;
-import static org.eclipse.capella.sysmlv2.bridge.mappings.MapperConstants.ARCADIA_PREFIX;
-
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.eclipse.capella.model.transverse.services.CommonQueryService;
 import org.eclipse.capella.sysmlv2.bridge.mappings.ctx.CapabilityMapper;
 import org.eclipse.capella.sysmlv2.bridge.mappings.ctx.SystemComponentMapper;
 import org.eclipse.capella.sysmlv2.bridge.mappings.ctx.SystemFunctionMapper;
@@ -41,11 +39,12 @@ import org.eclipse.capella.sysmlv2.bridge.mappings.pa.PhysicalFunctionMapper;
 import org.eclipse.emf.ecore.EClass;
 import org.eclipse.emf.ecore.EPackage;
 import org.obeonetwork.capella.sysmlv2.transformer.mapping.ElementMapper;
-import org.obeonetwork.capella.sysmlv2.transformer.mapping.FeatureMapping;
 import org.obeonetwork.capella.sysmlv2.transformer.reporting.AlignmentStatus;
 import org.obeonetwork.capella.sysmlv2.transformer.reporting.FeatureAlignment;
 import org.obeonetwork.capella.sysmlv2.transformer.reporting.MetaclassAlignment;
 import org.polarsys.capella.common.libraries.LibrariesPackage;
+import org.polarsys.capella.core.data.capellacommon.CapellacommonPackage;
+import org.polarsys.capella.core.data.capellacore.CapellacorePackage;
 import org.polarsys.capella.core.data.capellamodeller.CapellamodellerPackage;
 import org.polarsys.capella.core.data.ctx.CtxPackage;
 import org.polarsys.capella.core.data.epbs.EpbsPackage;
@@ -125,27 +124,28 @@ public final class CapellaMapperCatalog {
     public static List<MetaclassAlignment> getAlignmentCatalog() {
         var result = new ArrayList<MetaclassAlignment>();
         createMappers().stream().map(CapellaMapperCatalog::alignment).forEach(result::add);
-        result.add(candidate(CtxPackage.Literals.MISSION, ARCADIA_MISSION));
+        result.add(candidate(CtxPackage.Literals.MISSION, ArcadiaNames.MISSION));
         for (var sourceType : List.of(CapellamodellerPackage.Literals.PROJECT, LibrariesPackage.Literals.MODEL_INFORMATION,
                 OaPackage.Literals.OPERATIONAL_ANALYSIS,
                 CtxPackage.Literals.SYSTEM_ANALYSIS, LaPackage.Literals.LOGICAL_ARCHITECTURE,
-                PaPackage.Literals.PHYSICAL_ARCHITECTURE, EpbsPackage.Literals.EPBS_ARCHITECTURE)) {
-            result.add(new MetaclassAlignment(sourceType, null, AlignmentStatus.NO_EQUIVALENT, List.of()));
+                PaPackage.Literals.PHYSICAL_ARCHITECTURE, EpbsPackage.Literals.EPBS_ARCHITECTURE, CapellacommonPackage.Literals.TRANSFO_LINK)) {
+            result.add(unsupported(sourceType));
         }
+        result.add(unsupportedWhenOwnedBy(CapellacorePackage.Literals.KEY_VALUE, CapellacommonPackage.Literals.TRANSFO_LINK));
         return List.copyOf(result);
     }
 
     private static MetaclassAlignment alignment(ElementMapper<?, ?> mapper) {
         var features = mapper.getFeatureMappings().stream()
-                .sorted(java.util.Comparator.comparing(FeatureMapping::getCapellaFeature))
+                .sorted(java.util.Comparator.comparing(feature -> feature.getCapellaFeature().getName()))
                 .map(feature -> {
                     AlignmentStatus alignment;
-                    if (feature.getSysmlFeature().startsWith(ARCADIA_PREFIX)) {
+                    if (feature.getSysmlFeature().startsWith(CommonQueryService.ARCADIA_PREFIX)) {
                         alignment = AlignmentStatus.CONFIRMED;
                     } else {
                         alignment = AlignmentStatus.SYSML_STANDARD;
                     }
-                    return new FeatureAlignment(feature.getCapellaFeature(), feature.getSysmlFeature(), alignment);
+                    return new FeatureAlignment(feature.getCapellaFeature().getName(), feature.getSysmlFeature(), alignment);
                 })
                 .toList();
         return new MetaclassAlignment(findCorrespondingEClass(mapper.getSourceClass()), mapper.getTargetQualifiedName(), AlignmentStatus.CONFIRMED, features);
@@ -176,6 +176,14 @@ public final class CapellaMapperCatalog {
     private static MapperBacklogEntry entry(String packageName, String mapperName,
             EClass sourceType) {
         return new MapperBacklogEntry(packageName, mapperName, sourceType);
+    }
+
+    private static MetaclassAlignment unsupported(EClass sourceType) {
+        return new MetaclassAlignment(sourceType, null, AlignmentStatus.NO_EQUIVALENT, List.of());
+    }
+
+    private static MetaclassAlignment unsupportedWhenOwnedBy(EClass sourceType, EClass directOwnerType) {
+        return new MetaclassAlignment(sourceType, null, AlignmentStatus.NO_EQUIVALENT, List.of(), directOwnerType);
     }
 
     private static MetaclassAlignment candidate(EClass sourceType, String target) {

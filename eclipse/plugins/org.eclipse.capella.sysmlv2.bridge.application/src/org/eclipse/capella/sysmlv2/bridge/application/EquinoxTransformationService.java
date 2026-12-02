@@ -33,14 +33,13 @@ public final class EquinoxTransformationService implements TransformationService
 
     public record ModelTransformation(String modelName, List<EObject> sources,
             CapellaForSysonResourceSet targetModel, List<ElementMapper<?, ?>> mappers,
-            TransformationResult result, int errorCount) {
+            TransformationResult result) {
         public ModelTransformation {
             Objects.requireNonNull(modelName, "modelName must not be null");
             sources = List.copyOf(Objects.requireNonNull(sources, "sources must not be null"));
             Objects.requireNonNull(targetModel, "targetModel must not be null");
             mappers = List.copyOf(Objects.requireNonNull(mappers, "mappers must not be null"));
             Objects.requireNonNull(result, "result must not be null");
-            Objects.requireNonNull(errorCount, "errorCount must not be null");
         }
     }
 

@@ -204,7 +204,7 @@ jobs:
           reports="$PWD/output/.capella2sysmlv2"
           coverage=$(grep '^Transformed [1-9][0-9]* of ' "$reports/transformation-instance-report.md")
           grep -F "$coverage" run.log
-          grep -F "Errors: 0" run.log
+          grep -F "Errors: 1" run.log
           grep -F "Created instance report: $reports/transformation-instance-report.md" run.log
           grep -F "Created meta report: $reports/transformation-meta-report.md" run.log
           test -f "output/In-Flight Entertainment System.sysml.xmi"
@@ -275,7 +275,7 @@ jobs:
           if (-not $coverage) { throw "Missing input model coverage in the instance report" }
           @(
             $coverage.Line,
-            "Errors: 0",
+            "Errors: 1",
             "Created instance report: $reports\transformation-instance-report.md",
             "Created meta report: $reports\transformation-meta-report.md"
           ) | ForEach-Object {

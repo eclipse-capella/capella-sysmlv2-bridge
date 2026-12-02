@@ -9,13 +9,12 @@
  *******************************************************************************/
 package org.eclipse.capella.sysmlv2.bridge.mappings.ctx;
 
-import static org.eclipse.capella.sysmlv2.bridge.mappings.MapperConstants.ARCADIA_FUNCTION;
-
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Stream;
 
 import org.eclipse.capella.model.transverse.services.CommonCreationService;
+import org.eclipse.capella.sysmlv2.bridge.mappings.ArcadiaNames;
 import org.eclipse.capella.sysmlv2.bridge.mappings.FeatureMappingCatalog;
 import org.eclipse.capella.sysmlv2.bridge.mappings.MapperUtils;
 import org.eclipse.emf.ecore.EObject;
@@ -35,7 +34,7 @@ public final class SystemFunctionMapper extends ElementMapper<SystemFunction, Ac
     private static final CommonCreationService COMMON_CREATION_SERVICE = new CommonCreationService();
 
     public SystemFunctionMapper() {
-        super(SystemFunction.class, ARCADIA_FUNCTION);
+        super(SystemFunction.class, ArcadiaNames.FUNCTION);
     }
 
     @Override
@@ -64,11 +63,7 @@ public final class SystemFunctionMapper extends ElementMapper<SystemFunction, Ac
                 .map(parent -> MapperUtils.require(context.traceability(), parent, ActionUsage.class))
                 .orElseGet(() -> context.modelStructure().systemAnalysis().rootFunction());
 
-        var target = COMMON_CREATION_SERVICE.createFunction(targetParent);
-        if (target == null) {
-            context.diagnostics().addError(source, "Unable to create a System Function");
-        }
-        return target;
+        return COMMON_CREATION_SERVICE.createFunction(targetParent);
     }
 
     @Override

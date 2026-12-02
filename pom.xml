@@ -41,14 +41,13 @@
         <maven-compiler-plugin.version>3.13.0</maven-compiler-plugin.version>
         <maven-failsafe-plugin.version>3.5.2</maven-failsafe-plugin.version>
         <maven-surefire-plugin.version>3.5.2</maven-surefire-plugin.version>
-        <syson.version>2026.9.6</syson.version>
-        <capella-for-syson.version>2026.9.5</capella-for-syson.version>
-        <sirius-web.version>2026.9.5</sirius-web.version>
+        <syson.version>2026.11.2</syson.version>
+        <capella-for-syson.version>2026.11.2</capella-for-syson.version>
+        <sirius-web.version>2026.11.2</sirius-web.version>
         <spring.version>7.0.9</spring.version>
         <slf4j.version>2.0.18</slf4j.version>
         <maven-dependency-plugin.version>3.8.1</maven-dependency-plugin.version>
         <emfjson.version>2.5.5-SNAPSHOT</emfjson.version>
-        <arcadia-library.url>https://raw.githubusercontent.com/eclipse-capella/capella-for-syson/main/backend/application/capella-application-configuration/src/main/resources/arcadia/library/arcadia.json</arcadia-library.url>
         <emf.version>2.42.0</emf.version>
         <ecore-xmi.version>2.40.0</ecore-xmi.version>
         <commons-lang3.version>3.20.0</commons-lang3.version>
