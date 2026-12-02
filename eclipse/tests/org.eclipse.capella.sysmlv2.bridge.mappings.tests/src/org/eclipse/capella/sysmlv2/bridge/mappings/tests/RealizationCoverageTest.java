@@ -101,6 +101,7 @@ class RealizationCoverageTest {
                 FaPackage.Literals.FUNCTIONAL_CHAIN_INVOLVEMENT_LINK,
                 InteractionPackage.Literals.FUNCTIONAL_CHAIN_ABSTRACT_CAPABILITY_INVOLVEMENT,
                 InteractionPackage.Literals.ABSTRACT_FUNCTION_ABSTRACT_CAPABILITY_INVOLVEMENT,
+                CtxPackage.Literals.CAPABILITY_EXPLOITATION, CtxPackage.Literals.MISSION_INVOLVEMENT,
                 CtxPackage.Literals.CAPABILITY_INVOLVEMENT, OaPackage.Literals.ENTITY_OPERATIONAL_CAPABILITY_INVOLVEMENT,
                 CapellacommonPackage.Literals.CAPABILITY_REALIZATION_INVOLVEMENT,
                 FaPackage.Literals.FUNCTION_REALIZATION, FaPackage.Literals.FUNCTIONAL_CHAIN_REALIZATION,
