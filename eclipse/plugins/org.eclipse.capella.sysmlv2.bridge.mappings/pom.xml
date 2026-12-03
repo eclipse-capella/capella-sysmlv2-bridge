@@ -47,6 +47,21 @@
 		</dependency>
         <dependency>
             <groupId>org.eclipse.syson</groupId>
+            <artifactId>syson-application-configuration</artifactId>
+            <version>${syson.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.eclipse.sirius</groupId>
+            <artifactId>sirius-web-application</artifactId>
+            <version>${sirius-web.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.eclipse.sirius</groupId>
+            <artifactId>sirius-components-emf</artifactId>
+            <version>${sirius-web.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.eclipse.syson</groupId>
             <artifactId>syson-model-services</artifactId>
             <version>${syson.version}</version>
         </dependency>
@@ -95,7 +110,7 @@
                         <goals><goal>copy-dependencies</goal></goals>
                         <configuration>
                             <outputDirectory>${project.build.directory}/dependency</outputDirectory>
-                            <includeArtifactIds>capella2sysmlv2-transformer,capella-model-services,syson-model-services,capella-model-transverse-services,slf4j-api,syson-services,syson-sysml-metamodel,syson-sysml-metamodel-services,sirius-components-core,commons-text,commons-lang3</includeArtifactIds>
+                            <includeArtifactIds>capella2sysmlv2-transformer,capella-model-services,syson-model-services,syson-application-configuration,sirius-web-application,sirius-components-emf,capella-model-transverse-services,slf4j-api,syson-services,syson-sysml-metamodel,syson-sysml-metamodel-services,sirius-components-core,commons-text,commons-lang3</includeArtifactIds>
                             <excludeTransitive>false</excludeTransitive>
                         </configuration>
                     </execution>

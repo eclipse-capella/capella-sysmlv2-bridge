@@ -72,7 +72,7 @@ public final class MissionMapper extends ElementMapper<Mission, OccurrenceUsage>
         mappings.add(FeatureMapping.forReferencedElements(CtxPackage.Literals.MISSION__OWNED_CAPABILITY_EXPLOITATIONS,
                 ArcadiaNames.MISSION_EXPLOITED_CAPABILITIES,
                 (source, context) -> mapReferences(source, source.getOwnedCapabilityExploitations(), CapabilityExploitation::getCapability,
-                        ArcadiaNames.EXPLOITED_CAPABILITIES, SysmlPackage.eINSTANCE.getOccurrenceUsage(), context)));
+                        CommonQueryService.ARCADIA_EXPLOITED_CAPABILITIES, SysmlPackage.eINSTANCE.getOccurrenceUsage(), context)));
         mappings.add(FeatureMapping.forReferencedElements(CtxPackage.Literals.MISSION__OWNED_MISSION_INVOLVEMENTS,
                 ArcadiaNames.MISSION_INVOLVED_COMPONENTS,
                 (source, context) -> mapReferences(source, source.getOwnedMissionInvolvements(), MissionInvolvement::getInvolved,
