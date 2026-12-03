@@ -42,7 +42,7 @@
         <maven-failsafe-plugin.version>3.5.2</maven-failsafe-plugin.version>
         <maven-surefire-plugin.version>3.5.2</maven-surefire-plugin.version>
         <syson.version>2026.11.2</syson.version>
-        <capella-for-syson.version>2026.11.2</capella-for-syson.version>
+        <capella-for-syson.version>2026.11.3</capella-for-syson.version>
         <sirius-web.version>2026.11.2</sirius-web.version>
         <spring.version>7.0.9</spring.version>
         <slf4j.version>2.0.18</slf4j.version>

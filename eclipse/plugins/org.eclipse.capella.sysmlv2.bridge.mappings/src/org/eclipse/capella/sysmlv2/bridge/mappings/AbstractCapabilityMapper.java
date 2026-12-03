@@ -12,6 +12,12 @@
  *******************************************************************************/
 package org.eclipse.capella.sysmlv2.bridge.mappings;
 
+import static org.eclipse.capella.model.transverse.services.CommonQueryService.ARCADIA_PREFIX;
+import static org.eclipse.capella.model.transverse.services.CommonQueryService.ARCADIA_REALIZATION;
+import static org.eclipse.capella.model.transverse.services.CommonQueryService.ARCADIA_REALIZED;
+import static org.eclipse.capella.model.transverse.services.CommonQueryService.ARCADIA_REALIZING;
+import static org.eclipse.capella.model.transverse.services.CommonQueryService.PATH_SEPARATOR;
+
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -87,10 +93,10 @@ public abstract class AbstractCapabilityMapper<S extends AbstractCapability> ext
                         ArcadiaNames.INVOLVED_FUNCTIONAL_CHAINS, SysmlPackage.eINSTANCE.getActionUsage(), context)));
         // The outgoing and incoming views map the stored realization traces.
         mappings.add(new DocumentingMapping<>(InteractionPackage.Literals.ABSTRACT_CAPABILITY__OWNED_ABSTRACT_CAPABILITY_REALIZATIONS,
-                ArcadiaNames.ELEMENT_REALIZES));
-        mappings.add(new FeatureMapping<>(InteractionPackage.Literals.ABSTRACT_CAPABILITY__OUTGOING_CAPABILITY_ALLOCATION, ArcadiaNames.ELEMENT_REALIZES,
+                ARCADIA_PREFIX + ARCADIA_REALIZATION + PATH_SEPARATOR + ARCADIA_REALIZED));
+        mappings.add(new FeatureMapping<>(InteractionPackage.Literals.ABSTRACT_CAPABILITY__OUTGOING_CAPABILITY_ALLOCATION, ARCADIA_PREFIX + ARCADIA_REALIZATION + PATH_SEPARATOR + ARCADIA_REALIZED,
                 (source, context) -> MapperUtils.mapRealizationLinks(source.getOutgoingCapabilityAllocation(), context.traceability())));
-        mappings.add(new FeatureMapping<>(InteractionPackage.Literals.ABSTRACT_CAPABILITY__INCOMING_CAPABILITY_ALLOCATION, ArcadiaNames.ELEMENT_IS_REALIZED_BY,
+        mappings.add(new FeatureMapping<>(InteractionPackage.Literals.ABSTRACT_CAPABILITY__INCOMING_CAPABILITY_ALLOCATION, ARCADIA_PREFIX + ARCADIA_REALIZATION + PATH_SEPARATOR + ARCADIA_REALIZING,
                 (source, context) -> MapperUtils.mapRealizationLinks(source.getIncomingCapabilityAllocation(), context.traceability())));
 
         mappings.add(getConcreteCapabilityMapping());

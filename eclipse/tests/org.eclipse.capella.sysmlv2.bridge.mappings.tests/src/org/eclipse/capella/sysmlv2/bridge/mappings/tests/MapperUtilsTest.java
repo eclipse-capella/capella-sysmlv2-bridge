@@ -18,6 +18,7 @@ import org.eclipse.capella.sysmlv2.bridge.application.CapellaForSysonResourceSet
 import org.eclipse.capella.sysmlv2.bridge.mappings.CapellaMapperCatalog;
 import org.eclipse.capella.sysmlv2.bridge.mappings.MapperUtils;
 import org.eclipse.capella.sysmlv2.bridge.mappings.la.LogicalFunctionMapper;
+import org.eclipse.emf.common.util.URI;
 import org.eclipse.emf.ecore.resource.impl.ResourceImpl;
 import org.eclipse.syson.sysml.ActionUsage;
 import org.junit.jupiter.api.Test;
@@ -34,7 +35,7 @@ class MapperUtilsTest {
     void realizationServiceMaintainsBothDirectionsAndRejectsIneligibleTargets() {
         var model = new CapellaForSysonResourceSet("Realizations");
         var structure = model.getDefaultStructure();
-        var resource = new ResourceImpl();
+        var resource = new ResourceImpl(URI.createURI("memory:/realizations.sysml"));
         model.getResourceSet().getResources().add(resource);
         resource.getContents().add(structure.root());
         var creation = new CommonCreationService();
@@ -62,11 +63,11 @@ class MapperUtilsTest {
         MapperUtils.mapRealizationLinks(List.of(missingEndpoint), traceability);
         assertFalse(traceability.isMapped(missingEndpoint));
         var query = new CommonQueryService();
-        assertEquals(2, query.getRealizes(mappedSource).size());
-        assertTrue(query.getRealizes(mappedSource).containsAll(List.of(first, second)));
-        assertEquals(List.of(mappedSource), query.getIsRealizedBy(first));
-        assertEquals(List.of(mappedSource), query.getIsRealizedBy(second));
-        assertTrue(query.getIsRealizedBy(ineligible).isEmpty());
+        assertEquals(2, query.getRealized(mappedSource).size());
+        assertTrue(query.getRealized(mappedSource).containsAll(List.of(first, second)));
+        assertEquals(List.of(mappedSource), query.getRealizing(first));
+        assertEquals(List.of(mappedSource), query.getRealizing(second));
+        assertTrue(query.getRealizing(ineligible).isEmpty());
     }
 
     @Test

@@ -184,24 +184,22 @@ public final class TransformationMetaReportRenderer {
 
         var definitionsByStatus = meta.arcadiaConcepts().stream()
                 .map(concept -> concept.element().qualifiedName())
-                .collect(Collectors.groupingBy(name -> conceptAssessment.getOrDefault(name, AlignmentStatus.UNASSESSED), Collectors.toSet()));
+                .collect(Collectors.groupingBy(name -> conceptAssessment.getOrDefault(name, AlignmentStatus.NOT_IMPLEMENTED), Collectors.toSet()));
 
         var implemented = definitionsByStatus.getOrDefault(AlignmentStatus.CONFIRMED, Set.of());
-        var candidates = definitionsByStatus.getOrDefault(AlignmentStatus.CANDIDATE, Set.of());
         var nonMappings = definitionsByStatus.getOrDefault(AlignmentStatus.NO_EQUIVALENT, Set.of());
-        var unassessed = definitionsByStatus.getOrDefault(AlignmentStatus.UNASSESSED, Set.of());
-        var assessment = new CoverageMetric((long) implemented.size() + candidates.size() + nonMappings.size(), meta.arcadiaConcepts().size());
+        var notImplemented = definitionsByStatus.getOrDefault(AlignmentStatus.NOT_IMPLEMENTED, Set.of());
+        var implementationCoverage = new CoverageMetric(implemented.size(), meta.arcadiaConcepts().size());
         result.append("\n<a id=\"meta-library-assessment\"></a>\n\n### Arcadia Library Concept Assessment\n\n")
-                .append("Assessed Arcadia definitions: **")
-                .append(assessment.numerator()).append('/')
-                .append(assessment.denominator()).append(" (").append(assessment.formattedPercentage()).append(")**.\n\n")
-                .append("Implemented: ").append(implemented.size()).append(", candidates: ").append(candidates.size())
-                .append(", explicit non-mappings: ").append(nonMappings.size()).append(", unassessed: ").append(unassessed.size())
-                .append("\n\nAssessed means implemented, candidate, or explicitly not mapped.\n")
+                .append("Implemented Arcadia definitions: **")
+                .append(implementationCoverage.numerator()).append('/')
+                .append(implementationCoverage.denominator()).append(" (").append(implementationCoverage.formattedPercentage()).append(")**.\n\n")
+                .append("Implemented: ").append(implemented.size())
+                .append(", explicit non-mappings: ").append(nonMappings.size()).append(", not implemented: ").append(notImplemented.size())
+                .append("\n")
                 .append(libraryList("Implemented", implemented))
-                .append(libraryList("Candidates", candidates))
                 .append(libraryList("Explicit non-mappings", nonMappings))
-                .append(libraryList("Unassessed", unassessed));
+                .append(libraryList("Not implemented", notImplemented));
         return result.toString();
     }
 

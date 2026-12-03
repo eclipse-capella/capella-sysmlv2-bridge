@@ -290,7 +290,7 @@ public final class TransformationCoverageAnalyzer {
         }
 
         return concreteTypes.stream()
-                .map(type -> byType.getOrDefault(type, new MetaclassAlignment(type, null, AlignmentStatus.UNASSESSED, List.of())))
+                .map(type -> byType.getOrDefault(type, new MetaclassAlignment(type, null, AlignmentStatus.NOT_IMPLEMENTED, List.of())))
                 .toList();
     }
 

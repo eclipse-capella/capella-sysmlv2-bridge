@@ -55,7 +55,7 @@ class TransformationCoverageWriterTest {
         ePackage.getEClassifiers().add(unsupported);
         var library = SysmlFactory.eINSTANCE.createLibraryPackage();
         library.setDeclaredName("Arcadia");
-        List.of("Component", "Function", "Candidate", "ExplicitNonMapping", "Unassessed").forEach(name -> {
+        List.of("Component", "Function", "ExplicitNonMapping", "Unimplemented").forEach(name -> {
             var definition = SysmlFactory.eINSTANCE.createPartDefinition();
             definition.setDeclaredName(name);
             var membership = SysmlFactory.eINSTANCE.createOwningMembership();
@@ -81,7 +81,7 @@ class TransformationCoverageWriterTest {
                 .analyze(List.of(ePackage), List.of(mapper), List.of(library), List.of(
                         new MetaclassAlignment(unsupported, null, AlignmentStatus.NO_EQUIVALENT, List.of())), null);
         assertThat(report.arcadiaConcepts()).extracting(coverage -> coverage.element().qualifiedName())
-                .containsExactly("Arcadia::Candidate", "Arcadia::Component", "Arcadia::ExplicitNonMapping", "Arcadia::Function", "Arcadia::Unassessed");
+                .containsExactly("Arcadia::Component", "Arcadia::ExplicitNonMapping", "Arcadia::Function", "Arcadia::Unimplemented");
 
         var instance = new TransformationInstanceReport(List.of(
                 new ElementOutcome((EClass) ePackage.getEClassifier("LogicalComponent"), "Logical", "Structure", ElementMappingOutcome.MAPPED, true),
@@ -89,10 +89,9 @@ class TransformationCoverageWriterTest {
                 new ElementOutcome((EClass) ePackage.getEClassifier("LogicalFunction"), "Logical", "Functions", ElementMappingOutcome.NOT_IMPLEMENTED, true),
                 new ElementOutcome(unsupported, "Logical", "Other", ElementMappingOutcome.UNSUPPORTED, false)), List.of(), Set.of(), 2, 1);
         var conceptAssessment = Map.of("Arcadia::Component", AlignmentStatus.CONFIRMED,
-                "Arcadia::Candidate", AlignmentStatus.CANDIDATE,
                 "Arcadia::ExplicitNonMapping", AlignmentStatus.NO_EQUIVALENT,
-                "Arcadia::Function", AlignmentStatus.UNASSESSED,
-                "Arcadia::Unassessed", AlignmentStatus.UNASSESSED);
+                "Arcadia::Function", AlignmentStatus.NOT_IMPLEMENTED,
+                "Arcadia::Unimplemented", AlignmentStatus.NOT_IMPLEMENTED);
         var metadata = new RunMetadata("Model | example", Instant.parse("2026-11-12T10:00:00Z"), "input-checksum", Optional.of("output-checksum"));
         Files.writeString(this.temporaryDirectory.resolve("mapping-coverage.json"), "obsolete");
         Files.writeString(this.temporaryDirectory.resolve("mapping-coverage.md"), "obsolete");
@@ -131,17 +130,17 @@ class TransformationCoverageWriterTest {
                 .contains("| name | name | mapped |")
                 .doesNotContain("| ownedLogicalComponents |")
                 .contains("Target: Arcadia::Component", "### Arcadia Library Concept Assessment")
-                .contains("Assessed Arcadia definitions: **3/5 (60.00%)**")
-                .contains("Implemented: 1, candidates: 1, explicit non-mappings: 1, unassessed: 2")
+                .contains("Implemented Arcadia definitions: **1/4 (25.00%)**")
+                .contains("Implemented: 1, explicit non-mappings: 1, not implemented: 2")
                 .contains("#### Implemented\n\n- Arcadia::Component\n")
-                .contains("#### Candidates\n\n- Arcadia::Candidate\n")
+                .doesNotContain("#### Candidates", "candidates:", "Unassessed", "unassessed:")
                 .contains("#### Explicit non-mappings\n\n- Arcadia::ExplicitNonMapping\n")
-                .contains("#### Unassessed\n\n- Arcadia::Function\n- Arcadia::Unassessed\n")
+                .contains("#### Not implemented\n\n- Arcadia::Function\n- Arcadia::Unimplemented\n")
                 .contains("| " + ePackage.getNsURI() + " | LogicalFunction |")
                 .doesNotContain("::AbstractLogicalComponent");
         assertThat(metaMarkdown.substring(0, metaMarkdown.indexOf("\n## Details\n")))
-                .contains("### Arcadia Library Concept Assessment", "#### Implemented", "#### Candidates",
-                        "#### Explicit non-mappings", "#### Unassessed");
+                .contains("### Arcadia Library Concept Assessment", "#### Implemented",
+                        "#### Explicit non-mappings", "#### Not implemented");
         assertThat(metaMarkdown.substring(metaMarkdown.indexOf("### Unsupported concrete Capella classes"),
                 metaMarkdown.indexOf("### Concrete Capella classes not yet implemented")))
                         .contains("| Metamodel package | Class name |")

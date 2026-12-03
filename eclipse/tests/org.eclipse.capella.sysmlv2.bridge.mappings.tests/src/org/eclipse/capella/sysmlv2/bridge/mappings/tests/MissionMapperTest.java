@@ -61,7 +61,7 @@ class MissionMapperTest {
         var query = new CommonQueryService();
         assertEquals("Support the user", query.getArcadiaElementDescription(target));
         assertEquals(List.of(result.traceability().lookupTarget(fixture.capability()).orElseThrow()),
-                query.getFeatureReferenceValue(target, ArcadiaNames.EXPLOITED_CAPABILITIES));
+                query.getFeatureReferenceValue(target, CommonQueryService.ARCADIA_EXPLOITED_CAPABILITIES));
         assertEquals(List.of(result.traceability().lookupTarget(fixture.component()).orElseThrow(),
                 result.traceability().lookupTarget(fixture.actor()).orElseThrow()),
                 query.getFeatureReferenceValue(target, CommonQueryService.ARCADIA_INVOLVED_COMPONENTS));
@@ -118,7 +118,7 @@ class MissionMapperTest {
             mapper.mapFeatures(fixture.mission(), context);
             var target = assertInstanceOf(OccurrenceUsage.class, context.traceability().lookupTarget(fixture.mission()).orElseThrow());
             var query = new CommonQueryService();
-            assertEquals(List.of(capabilityTarget), query.getFeatureReferenceValue(target, ArcadiaNames.EXPLOITED_CAPABILITIES), status);
+            assertEquals(List.of(capabilityTarget), query.getFeatureReferenceValue(target, CommonQueryService.ARCADIA_EXPLOITED_CAPABILITIES), status);
             assertEquals(List.of(componentTarget, actorTarget),
                     query.getFeatureReferenceValue(target, CommonQueryService.ARCADIA_INVOLVED_COMPONENTS), status);
             assertFalse(context.traceability().isMapped(exploitation), status);
@@ -144,7 +144,7 @@ class MissionMapperTest {
         mapper.mapFeatures(fixture.mission(), context);
         var target = assertInstanceOf(OccurrenceUsage.class, context.traceability().lookupTarget(fixture.mission()).orElseThrow());
         var query = new CommonQueryService();
-        assertTrue(query.getFeatureReferenceValue(target, ArcadiaNames.EXPLOITED_CAPABILITIES).isEmpty());
+        assertTrue(query.getFeatureReferenceValue(target, CommonQueryService.ARCADIA_EXPLOITED_CAPABILITIES).isEmpty());
         assertTrue(query.getFeatureReferenceValue(target, CommonQueryService.ARCADIA_INVOLVED_COMPONENTS).isEmpty());
         assertTrue(context.diagnostics().collect().isEmpty(), context.diagnostics().collect().toString());
     }
