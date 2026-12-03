@@ -12,6 +12,12 @@
  *******************************************************************************/
 package org.eclipse.capella.sysmlv2.bridge.mappings.fa;
 
+import static org.eclipse.capella.model.transverse.services.CommonQueryService.ARCADIA_PREFIX;
+import static org.eclipse.capella.model.transverse.services.CommonQueryService.ARCADIA_REALIZATION;
+import static org.eclipse.capella.model.transverse.services.CommonQueryService.ARCADIA_REALIZED;
+import static org.eclipse.capella.model.transverse.services.CommonQueryService.ARCADIA_REALIZING;
+import static org.eclipse.capella.model.transverse.services.CommonQueryService.PATH_SEPARATOR;
+
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -96,10 +102,10 @@ public final class FunctionalExchangeMapper extends ElementMapper<FunctionalExch
                 new DocumentingMapping<>(FaPackage.Literals.FUNCTIONAL_EXCHANGE__SOURCE_FUNCTION_OUTPUT_PORT, SysmlNames.FLOW_USAGE_SOURCE),
                 new DocumentingMapping<>(ActivityPackage.Literals.ACTIVITY_EDGE__TARGET, SysmlNames.FLOW_USAGE_TARGET),
                 new DocumentingMapping<>(FaPackage.Literals.FUNCTIONAL_EXCHANGE__TARGET_FUNCTION_INPUT_PORT, SysmlNames.FLOW_USAGE_TARGET),
-                new FeatureMapping<>(FaPackage.Literals.FUNCTIONAL_EXCHANGE__OWNED_FUNCTIONAL_EXCHANGE_REALIZATIONS, ArcadiaNames.ELEMENT_REALIZES,
+                new FeatureMapping<>(FaPackage.Literals.FUNCTIONAL_EXCHANGE__OWNED_FUNCTIONAL_EXCHANGE_REALIZATIONS, ARCADIA_PREFIX + ARCADIA_REALIZATION + PATH_SEPARATOR + ARCADIA_REALIZED,
                         (source, context) -> MapperUtils.mapRealizationLinks(source.getOwnedFunctionalExchangeRealizations(), context.traceability())),
-                new DocumentingMapping<>(FaPackage.Literals.FUNCTIONAL_EXCHANGE__OUTGOING_FUNCTIONAL_EXCHANGE_REALIZATIONS, ArcadiaNames.ELEMENT_REALIZES),
-                new DocumentingMapping<>(FaPackage.Literals.FUNCTIONAL_EXCHANGE__INCOMING_FUNCTIONAL_EXCHANGE_REALIZATIONS, ArcadiaNames.ELEMENT_IS_REALIZED_BY),
+                new DocumentingMapping<>(FaPackage.Literals.FUNCTIONAL_EXCHANGE__OUTGOING_FUNCTIONAL_EXCHANGE_REALIZATIONS, ARCADIA_PREFIX + ARCADIA_REALIZATION + PATH_SEPARATOR + ARCADIA_REALIZED),
+                new DocumentingMapping<>(FaPackage.Literals.FUNCTIONAL_EXCHANGE__INCOMING_FUNCTIONAL_EXCHANGE_REALIZATIONS, ARCADIA_PREFIX + ARCADIA_REALIZATION + PATH_SEPARATOR + ARCADIA_REALIZING),
                 new FeatureMapping<>(FaPackage.Literals.FUNCTIONAL_EXCHANGE__EXCHANGED_ITEMS, SysmlNames.FLOW_USAGE_PAYLOAD, this::mapExchangedItems));
         List<FeatureMapping<FunctionalExchange>> arcadiaElementMappings = FeatureMappingCatalog.getArcadiaElementMappings();
         return Stream.concat(arcadiaElementMappings.stream(), endpoints.stream()).toList();
@@ -122,6 +128,6 @@ public final class FunctionalExchangeMapper extends ElementMapper<FunctionalExch
                         }))
                 .filter(java.util.Objects::nonNull)
                 .toList();
-        UPDATE_SERVICE.setFunctionalExchangePayload(MapperUtils.require(context.traceability(), source, FlowUsage.class), items);
+        UPDATE_SERVICE.updatePayload(MapperUtils.require(context.traceability(), source, FlowUsage.class), ArcadiaNames.FUNCTIONAL_EXCHANGE + "::payload", items);
     }
 }

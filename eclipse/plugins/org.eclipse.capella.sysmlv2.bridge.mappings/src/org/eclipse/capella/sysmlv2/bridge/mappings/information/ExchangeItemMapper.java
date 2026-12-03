@@ -12,6 +12,12 @@
  *******************************************************************************/
 package org.eclipse.capella.sysmlv2.bridge.mappings.information;
 
+import static org.eclipse.capella.model.transverse.services.CommonQueryService.ARCADIA_PREFIX;
+import static org.eclipse.capella.model.transverse.services.CommonQueryService.ARCADIA_REALIZATION;
+import static org.eclipse.capella.model.transverse.services.CommonQueryService.ARCADIA_REALIZED;
+import static org.eclipse.capella.model.transverse.services.CommonQueryService.ARCADIA_REALIZING;
+import static org.eclipse.capella.model.transverse.services.CommonQueryService.PATH_SEPARATOR;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -66,10 +72,10 @@ public final class ExchangeItemMapper extends ElementMapper<ExchangeItem, ItemUs
     @Override
     public List<FeatureMapping<ExchangeItem>> getFeatureMappings() {
         var mappings = new ArrayList<FeatureMapping<ExchangeItem>>(FeatureMappingCatalog.getArcadiaElementMappings());
-        mappings.add(new FeatureMapping<>(InformationPackage.Literals.EXCHANGE_ITEM__OWNED_INFORMATION_REALIZATIONS, ArcadiaNames.ELEMENT_REALIZES,
+        mappings.add(new FeatureMapping<>(InformationPackage.Literals.EXCHANGE_ITEM__OWNED_INFORMATION_REALIZATIONS, ARCADIA_PREFIX + ARCADIA_REALIZATION + PATH_SEPARATOR + ARCADIA_REALIZED,
                 (source, context) -> MapperUtils.mapRealizationLinks(source.getOwnedInformationRealizations(), context.traceability())));
-        mappings.add(new DocumentingMapping<>(InformationPackage.Literals.EXCHANGE_ITEM__REALIZED_EXCHANGE_ITEMS, ArcadiaNames.ELEMENT_REALIZES));
-        mappings.add(new DocumentingMapping<>(InformationPackage.Literals.EXCHANGE_ITEM__REALIZING_EXCHANGE_ITEMS, ArcadiaNames.ELEMENT_IS_REALIZED_BY));
+        mappings.add(new DocumentingMapping<>(InformationPackage.Literals.EXCHANGE_ITEM__REALIZED_EXCHANGE_ITEMS, ARCADIA_PREFIX + ARCADIA_REALIZATION + PATH_SEPARATOR + ARCADIA_REALIZED));
+        mappings.add(new DocumentingMapping<>(InformationPackage.Literals.EXCHANGE_ITEM__REALIZING_EXCHANGE_ITEMS, ARCADIA_PREFIX + ARCADIA_REALIZATION + PATH_SEPARATOR + ARCADIA_REALIZING));
         return mappings;
     }
 

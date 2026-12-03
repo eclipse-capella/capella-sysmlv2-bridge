@@ -195,13 +195,17 @@ class ApplicationServicesTest {
         assertTrue(instanceReport.contains("### Library Usage"));
         assertTrue(instanceReport.contains("Distinct mapper-covered Arcadia definitions used: **2/9 (22.22%)**"));
         assertTrue(instanceReport.contains("#### Mapper-covered Arcadia definitions not used"));
-        assertTrue(coverageReport.contains("Assessed Arcadia definitions: **14/15 (93.33%)**"));
-        assertTrue(coverageReport.contains("Implemented: 9, candidates: 0, explicit non-mappings: 5, unassessed: 1"));
+        assertTrue(coverageReport.contains("Implemented Arcadia definitions: **9/64 (14.06%)**"));
+        assertTrue(coverageReport.contains("Implemented: 9, explicit non-mappings: 3, not implemented: 52"));
         assertTrue(coverageReport.contains("#### Implemented"));
-        assertTrue(coverageReport.contains("#### Candidates"));
+        assertTrue(coverageReport.contains("#### Not implemented\n\n- Arcadia::'Activity Scenario'\n"));
+        assertTrue(coverageReport.contains("- Arcadia::Matrix\n"));
+        var notImplemented = coverageReport.substring(coverageReport.indexOf("#### Not implemented"));
+        assertTrue(notImplemented.contains("- Arcadia::ExchangeAllocation\n"));
         assertTrue(coverageReport.contains("#### Explicit non-mappings"));
-        assertTrue(coverageReport.contains("#### Unassessed\n\n- Arcadia::NewConcept\n"));
-        assertFalse(coverageReport.contains("#### Candidates\n\n- Arcadia::Mission\n"));
+        assertTrue(coverageReport.contains("- Arcadia::NewConcept\n"));
+        assertFalse(coverageReport.contains("#### Candidates"));
+        assertFalse(coverageReport.contains("Unassessed"));
     }
 
     @Test

@@ -13,7 +13,6 @@
 package org.eclipse.capella.sysmlv2.bridge.mappings;
 
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -64,8 +63,6 @@ public final class CapellaMapperCatalog {
     private static final List<EPackage> CAPELLA_PACKAGES = List.of(CtxPackage.eINSTANCE, FaPackage.eINSTANCE,
             InformationPackage.eINSTANCE, LaPackage.eINSTANCE, OaPackage.eINSTANCE, PaPackage.eINSTANCE);
 
-    private static final Map<String, List<MapperBacklogEntry>> BACKLOG = createBacklog();
-
     private static final Map<String, String> NON_MAPPING_DECISIONS = Map.ofEntries(
             Map.entry("Arcadia::ArcadiaElement",
                     "No standalone mapping for this abstract base; common fields and realizations are mapped by concrete mappers."),
@@ -73,10 +70,6 @@ public final class CapellaMapperCatalog {
                     "Perspective packages are created by name only; engineeringPerspective metadata is not emitted by the current structure builder."),
             Map.entry("Arcadia::ArcadiaEngineeringPerspective",
                     "No enum-valued perspective annotations are emitted, including Generic and SystemEngineering; retain the existing named package structure."),
-            Map.entry("Arcadia::ExchangeAllocation",
-                    "Use ComponentExchange::allocatedFunctionalExchanges references instead of duplicating the relation as an ExchangeAllocation usage and its functionalExchange/componentExchange ends."),
-            Map.entry("Arcadia::ArcadiaRequirement",
-                    "Defer Requirements Viewpoint/add-on migration, including text, IDs and allocations, until its source metamodel and statement/description conventions are supported."),
             Map.entry("Arcadia::FunctionalChain::involvedFunctions",
                     "Only exchange membership is migrated; function involvements are calculated by the tooling."));
 
@@ -96,15 +89,6 @@ public final class CapellaMapperCatalog {
                 new FunctionOutputPortMapper(), new ComponentPortMapper(), new FunctionalExchangeMapper(),
                 new ExchangeItemMapper(), new ComponentExchangeMapper(), new CapabilityMapper(), new OperationalCapabilityMapper(),
                 new CapabilityRealizationMapper(), new FunctionalChainMapper(), new MissionMapper());
-    }
-
-    /**
-     * Returns the unsupported mapper backlog grouped by Capella package.
-     *
-     * @return immutable backlog entries grouped by package name
-     */
-    public static Map<String, List<MapperBacklogEntry>> backlogByPackage() {
-        return BACKLOG;
     }
 
     /**
@@ -159,17 +143,6 @@ public final class CapellaMapperCatalog {
                 .filter(eClass -> sourceClass.equals(eClass.getInstanceClass()))
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("Mapper source class is absent from the Capella metamodel: " + sourceClass.getName()));
-    }
-
-    private static Map<String, List<MapperBacklogEntry>> createBacklog() {
-        var result = new LinkedHashMap<String, List<MapperBacklogEntry>>();
-        result.put("ctx", List.of());
-        result.put("fa", List.of());
-        result.put("information", List.of());
-        result.put("la", List.of());
-        result.put("oa", List.of());
-        result.put("pa", List.of());
-        return result;
     }
 
     private static MetaclassAlignment unsupported(EClass sourceType) {

@@ -12,11 +12,15 @@
  *******************************************************************************/
 package org.eclipse.capella.sysmlv2.bridge.mappings.fa;
 
+import static org.eclipse.capella.model.transverse.services.CommonQueryService.ARCADIA_PREFIX;
+import static org.eclipse.capella.model.transverse.services.CommonQueryService.ARCADIA_REALIZATION;
+import static org.eclipse.capella.model.transverse.services.CommonQueryService.ARCADIA_REALIZED;
+import static org.eclipse.capella.model.transverse.services.CommonQueryService.ARCADIA_REALIZING;
+import static org.eclipse.capella.model.transverse.services.CommonQueryService.PATH_SEPARATOR;
+
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 
 import org.eclipse.capella.model.transverse.services.CommonCreationService;
@@ -27,7 +31,6 @@ import org.eclipse.capella.sysmlv2.bridge.mappings.MapperUtils;
 import org.eclipse.emf.ecore.EClass;
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.syson.sysml.Feature;
-import org.eclipse.syson.sysml.FlowUsage;
 import org.eclipse.syson.sysml.InterfaceUsage;
 import org.eclipse.syson.sysml.PartUsage;
 import org.eclipse.syson.sysml.PortUsage;
@@ -39,9 +42,7 @@ import org.obeonetwork.capella.sysmlv2.transformer.transformation.EObjectUtils;
 import org.obeonetwork.capella.sysmlv2.transformer.transformation.TransformationContext;
 import org.polarsys.capella.common.data.modellingcore.ModellingcorePackage;
 import org.polarsys.capella.core.data.fa.ComponentExchange;
-import org.polarsys.capella.core.data.fa.ComponentExchangeFunctionalExchangeAllocation;
 import org.polarsys.capella.core.data.fa.FaPackage;
-import org.polarsys.capella.core.data.fa.FunctionalExchange;
 import org.polarsys.capella.core.data.oa.CommunicationMean;
 
 /**
@@ -94,40 +95,11 @@ public final class ComponentExchangeMapper extends ElementMapper<ComponentExchan
         mappings.add(new DocumentingMapping<>(FaPackage.Literals.COMPONENT_EXCHANGE__TARGET_PORT, ArcadiaNames.COMPONENT_EXCHANGE_CP2));
         mappings.add(new FeatureMapping<>(ModellingcorePackage.Literals.ABSTRACT_INFORMATION_FLOW__CONVOYED_INFORMATIONS, ArcadiaNames.COMPONENT_EXCHANGE_ALLOCATED_EXCHANGE_ITEMS,
                 (source, context) -> mapReferences(source, source.getConvoyedInformations(), ArcadiaNames.ALLOCATED_EXCHANGE_ITEMS, SysmlPackage.eINSTANCE.getItemUsage(), context)));
-        mappings.add(new FeatureMapping<>(FaPackage.Literals.COMPONENT_EXCHANGE__OWNED_COMPONENT_EXCHANGE_FUNCTIONAL_EXCHANGE_ALLOCATIONS,
-                ArcadiaNames.COMPONENT_EXCHANGE_ALLOCATED_FUNCTIONAL_EXCHANGES, ComponentExchangeMapper::mapFunctionalExchangeAllocations));
-        mappings.add(new FeatureMapping<>(FaPackage.Literals.COMPONENT_EXCHANGE__OWNED_COMPONENT_EXCHANGE_REALIZATIONS, ArcadiaNames.ELEMENT_REALIZES,
+        mappings.add(new FeatureMapping<>(FaPackage.Literals.COMPONENT_EXCHANGE__OWNED_COMPONENT_EXCHANGE_REALIZATIONS, ARCADIA_PREFIX + ARCADIA_REALIZATION + PATH_SEPARATOR + ARCADIA_REALIZED,
                 (source, context) -> MapperUtils.mapRealizationLinks(source.getOwnedComponentExchangeRealizations(), context.traceability())));
-        mappings.add(new DocumentingMapping<>(FaPackage.Literals.COMPONENT_EXCHANGE__OUTGOING_COMPONENT_EXCHANGE_REALIZATIONS, ArcadiaNames.ELEMENT_REALIZES));
-        mappings.add(new DocumentingMapping<>(FaPackage.Literals.COMPONENT_EXCHANGE__INCOMING_COMPONENT_EXCHANGE_REALIZATIONS, ArcadiaNames.ELEMENT_IS_REALIZED_BY));
+        mappings.add(new DocumentingMapping<>(FaPackage.Literals.COMPONENT_EXCHANGE__OUTGOING_COMPONENT_EXCHANGE_REALIZATIONS, ARCADIA_PREFIX + ARCADIA_REALIZATION + PATH_SEPARATOR + ARCADIA_REALIZED));
+        mappings.add(new DocumentingMapping<>(FaPackage.Literals.COMPONENT_EXCHANGE__INCOMING_COMPONENT_EXCHANGE_REALIZATIONS, ARCADIA_PREFIX + ARCADIA_REALIZATION + PATH_SEPARATOR + ARCADIA_REALIZING));
         return mappings;
-    }
-
-    private static void mapFunctionalExchangeAllocations(ComponentExchange source, TransformationContext context) {
-        var traceability = context.traceability();
-        var allocationsByFlow = new LinkedHashMap<FlowUsage, List<ComponentExchangeFunctionalExchangeAllocation>>();
-        source.getOwnedComponentExchangeFunctionalExchangeAllocations().forEach(allocation -> {
-            var endpoint = allocation.getTargetElement();
-            var resolvedExchange = Optional.ofNullable(endpoint)
-                    .filter(FunctionalExchange.class::isInstance)
-                    .filter(exchange -> !exchange.eIsProxy());
-            if (resolvedExchange.filter(traceability::isSkipped).isPresent()) {
-                traceability.skip(allocation);
-                return;
-            }
-            resolvedExchange.flatMap(traceability::lookupTarget)
-                    .filter(FlowUsage.class::isInstance)
-                    .map(FlowUsage.class::cast)
-                    .ifPresentOrElse(flow -> allocationsByFlow.computeIfAbsent(flow, ignored -> new ArrayList<>()).add(allocation), () -> {
-                        traceability.unregister(allocation);
-                        context.diagnostics().addError(allocation, "Unable to map " + ArcadiaNames.ALLOCATED_FUNCTIONAL_EXCHANGES + " reference: "
-                                + (endpoint == null ? "missing target" : EObjectUtils.describe(endpoint)));
-                    });
-        });
-        UPDATE_SERVICE.setFeatureReferenceValues(MapperUtils.require(traceability, source, InterfaceUsage.class),
-                ArcadiaNames.COMPONENT_EXCHANGE, ArcadiaNames.ALLOCATED_FUNCTIONAL_EXCHANGES, new ArrayList<>(allocationsByFlow.keySet()),
-                SysmlPackage.eINSTANCE.getFlowUsage());
-        allocationsByFlow.values().stream().flatMap(Collection::stream).forEach(traceability::markMapped);
     }
 
     private static void mapReferences(ComponentExchange source, Collection<? extends EObject> values, String name, EClass type, TransformationContext context) {

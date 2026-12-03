@@ -36,7 +36,7 @@ Build and contribution instructions are maintained in link:developer-guide.adoc[
 |2026.11.2
 
 |Capella for SysON services and Arcadia SysML v2 library
-|2026.11.2. The library is packaged as `arcadia/library/arcadia.json` in the `capella-application-configuration` JAR.
+|2026.11.3. The library is packaged as `arcadia/library/arcadia.json` in the `capella-application-configuration` JAR.
 
 |Maven
 |3.9 or later
@@ -210,7 +210,7 @@ The target structure also creates the Arcadia perspective packages, root functio
 
 Missions map to `Arcadia::Mission` occurrences in the System Analysis `Capabilities` package, with references to exploited capabilities and involved components. Owned capability exploitations and mission involvements are recorded as mapped when their references are emitted.
 
-Each successful transformation writes two Markdown reports under `OUTPUT_DIRECTORY/.capella2sysmlv2/`. The instance report gives coverage and diagnostics for the input model. The meta report describes implemented metaclass and feature mappings, candidate alignments, and the assessment of Arcadia library concepts.
+Each successful transformation writes two Markdown reports under `OUTPUT_DIRECTORY/.capella2sysmlv2/`. The instance report gives coverage and diagnostics for the input model. The meta report describes implemented metaclass and feature mappings, alignments, and the assessment of existing Arcadia library concepts.
 
 == IFE Reference Result
 

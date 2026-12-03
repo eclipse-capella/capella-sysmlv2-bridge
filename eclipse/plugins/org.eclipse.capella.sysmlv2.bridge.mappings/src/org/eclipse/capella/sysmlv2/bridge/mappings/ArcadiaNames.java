@@ -23,12 +23,9 @@ import org.eclipse.capella.model.transverse.services.CommonQueryService;
 public final class ArcadiaNames {
     public static final String STATUS = CommonQueryService.MODELING_METADATA_STATUS_INFO + PATH_SEPARATOR + CommonQueryService.STATUS;
 
-    public static final String MISSION = ARCADIA_PREFIX + "Mission";
+    public static final String MISSION = ARCADIA_PREFIX + CommonQueryService.ARCADIA_MISSION;
 
-    // The bundled 2026.11.2 library uses this spelling; update when the library fixes it.
-    public static final String EXPLOITED_CAPABILITIES = "exploitedCapabilties";
-
-    public static final String MISSION_EXPLOITED_CAPABILITIES = MISSION + PATH_SEPARATOR + EXPLOITED_CAPABILITIES;
+    public static final String MISSION_EXPLOITED_CAPABILITIES = MISSION + PATH_SEPARATOR + CommonQueryService.ARCADIA_EXPLOITED_CAPABILITIES;
 
     public static final String MISSION_INVOLVED_COMPONENTS = MISSION + PATH_SEPARATOR + CommonQueryService.ARCADIA_INVOLVED_COMPONENTS;
 
@@ -61,9 +58,6 @@ public final class ArcadiaNames {
     public static final String COMPONENT_EXCHANGE_ALLOCATED_EXCHANGE_ITEMS = COMPONENT_EXCHANGE + PATH_SEPARATOR
             + ALLOCATED_EXCHANGE_ITEMS;
 
-    public static final String COMPONENT_EXCHANGE_ALLOCATED_FUNCTIONAL_EXCHANGES = COMPONENT_EXCHANGE + PATH_SEPARATOR
-            + ALLOCATED_FUNCTIONAL_EXCHANGES;
-
     public static final String COMPONENT = ARCADIA_PREFIX + CommonQueryService.ARCADIA_COMPONENT;
 
     public static final String COMPONENT_IS_ACTOR = COMPONENT + PATH_SEPARATOR + CommonQueryService.ARCADIA_IS_ACTOR;
@@ -75,10 +69,6 @@ public final class ArcadiaNames {
     public static final String EXCHANGE_ITEM = ARCADIA_PREFIX + CommonQueryService.ARCADIA_EXCHANGE_ITEM;
 
     public static final String ELEMENT = ARCADIA_PREFIX + CommonQueryService.ARCADIA_ELEMENT;
-
-    public static final String ELEMENT_REALIZES = ELEMENT + PATH_SEPARATOR + CommonQueryService.ARCADIA_REALIZES;
-
-    public static final String ELEMENT_IS_REALIZED_BY = ELEMENT + PATH_SEPARATOR + CommonQueryService.ARCADIA_IS_REALIZED_BY;
 
     public static final String INVOLVED_FUNCTIONS = "involvedFunctions";
 
