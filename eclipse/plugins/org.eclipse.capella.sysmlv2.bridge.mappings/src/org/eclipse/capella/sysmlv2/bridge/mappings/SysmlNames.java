@@ -16,6 +16,8 @@ package org.eclipse.capella.sysmlv2.bridge.mappings;
  * SysML target labels used in mapping descriptions.
  */
 public final class SysmlNames {
+    public static final String ALIAS_ID = "SysML::Element::aliasIds";
+
     public static final String DECLARED_NAME = "SysML::Element::declaredName";
 
     public static final String DESCRIPTION = "doc description /* */";
