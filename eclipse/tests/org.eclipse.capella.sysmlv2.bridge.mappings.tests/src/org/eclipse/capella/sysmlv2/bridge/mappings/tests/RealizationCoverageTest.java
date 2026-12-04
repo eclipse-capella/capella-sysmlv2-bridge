@@ -60,6 +60,8 @@ import org.polarsys.capella.core.data.interaction.InteractionPackage;
 import org.polarsys.capella.core.data.la.LaPackage;
 import org.polarsys.capella.core.data.oa.OaPackage;
 import org.polarsys.capella.core.data.pa.PaPackage;
+import org.polarsys.capella.core.data.pa.deployment.DeploymentPackage;
+import org.polarsys.capella.core.data.sharedmodel.SharedmodelPackage;
 
 class RealizationCoverageTest {
     private static final String REALIZED = "Arcadia::Realization::realized";
@@ -71,7 +73,7 @@ class RealizationCoverageTest {
         var output = Path.of("target", "realization-coverage-reports");
         var report = TransformationCoverageAnalyzer.analyze(List.of(CapellacommonPackage.eINSTANCE, CapellacorePackage.eINSTANCE, CapellamodellerPackage.eINSTANCE, LibrariesPackage.eINSTANCE,
                 CsPackage.eINSTANCE, CtxPackage.eINSTANCE, EpbsPackage.eINSTANCE, FaPackage.eINSTANCE,
-                InformationPackage.eINSTANCE, InteractionPackage.eINSTANCE, LaPackage.eINSTANCE, OaPackage.eINSTANCE, PaPackage.eINSTANCE),
+                InformationPackage.eINSTANCE, InteractionPackage.eINSTANCE, LaPackage.eINSTANCE, OaPackage.eINSTANCE, PaPackage.eINSTANCE, DeploymentPackage.eINSTANCE, SharedmodelPackage.eINSTANCE),
                 CapellaMapperCatalog.createMappers(), List.of(), CapellaMapperCatalog.getAlignmentCatalog(), ModellingcorePackage.Literals.ABSTRACT_TRACE);
         var capabilityRealizationFeatures = List.of("ownedAbstractCapabilityRealizations", "outgoingCapabilityAllocation", "incomingCapabilityAllocation");
         var expected = Map.ofEntries(

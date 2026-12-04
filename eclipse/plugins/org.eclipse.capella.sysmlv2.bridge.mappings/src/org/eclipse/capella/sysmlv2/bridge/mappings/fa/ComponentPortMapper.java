@@ -13,6 +13,7 @@
 package org.eclipse.capella.sysmlv2.bridge.mappings.fa;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Optional;
@@ -104,7 +105,10 @@ public final class ComponentPortMapper extends ElementMapper<ComponentPort, Port
 
     @Override
     public Set<String> getIgnoredFeatures() {
-        return FeatureMappingCatalog.ARCADIA_ELEMENT_IGNORED_FEATURES;
+        var ignoredFeats = new HashSet<String>();
+        ignoredFeats.addAll(FeatureMappingCatalog.ARCADIA_ELEMENT_IGNORED_FEATURES);
+        ignoredFeats.add(FaPackage.Literals.COMPONENT_PORT__KIND.getName());
+        return ignoredFeats;
     }
 
     private void mapAllocatedFunctionPorts(ComponentPort source, TransformationContext context) {
