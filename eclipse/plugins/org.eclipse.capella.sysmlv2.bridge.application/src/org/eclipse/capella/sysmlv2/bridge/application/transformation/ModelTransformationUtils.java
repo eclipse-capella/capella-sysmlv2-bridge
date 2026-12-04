@@ -47,25 +47,25 @@ public final class ModelTransformationUtils {
      *             if the Arcadia library cannot be loaded
      */
     public static ModelTransformation transform(EObject root, String modelName) {
+        LOGGER.info("Starting loading Arcadia default resources ...");
         var sources = EObjectUtils.allContents(root);
-        var targetModel = loadCapellaForSysonResourceSet();
+        var targetModel = loadCapellaForSysonResourceSet(modelName);
+        LOGGER.info("Done !");
         var mappers = CapellaMapperCatalog.createMappers();
         var engine = new TransformationEngine(new MapperRegistry(mappers), targetModel.getResourceSet());
-        var result = engine.transform(root, modelName);
+        var result = engine.transform(root, targetModel.getDefaultStructure());
         result.diagnostics().stream()
                 .filter(diagnostic -> diagnostic.severity() == DiagnosticSeverity.WARNING)
                 .forEach(diagnostic -> LOGGER.warning(diagnostic.formattedMessage()));
-        var errors = result.diagnostics().stream()
+        result.diagnostics().stream()
                 .filter(diagnostic -> diagnostic.severity() == DiagnosticSeverity.ERROR)
-                .toList();
-        var errorCount = errors.size();
-        errors.forEach(diagnostic -> LOGGER.severe(diagnostic.formattedMessage()));
-        return new ModelTransformation(modelName, sources, targetModel, mappers, result, errorCount);
+                .forEach(diagnostic -> LOGGER.severe(diagnostic.formattedMessage()));
+        return new ModelTransformation(modelName, sources, targetModel, mappers, result);
     }
 
-    private static CapellaForSysonResourceSet loadCapellaForSysonResourceSet() {
+    private static CapellaForSysonResourceSet loadCapellaForSysonResourceSet(String modelName) {
         try {
-            return new CapellaForSysonResourceSet();
+            return new CapellaForSysonResourceSet(modelName);
         } catch (RuntimeException exception) {
             throw new TransformationCommandException(
                     ARCADIA_LIBRARY_LOADING_FAILURE,
