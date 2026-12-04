@@ -12,12 +12,8 @@
  *******************************************************************************/
 package org.eclipse.capella.sysmlv2.bridge.mappings.fa;
 
-import static org.eclipse.capella.sysmlv2.bridge.mappings.MapperConstants.ARCADIA_COMPONENT_PORT;
-import static org.eclipse.capella.sysmlv2.bridge.mappings.MapperConstants.ARCADIA_COMPONENT_PORT_ALLOCATED_FUNCTION_PORTS;
-import static org.eclipse.capella.sysmlv2.bridge.mappings.MapperConstants.ARCADIA_COMPONENT_PORT_DIRECTION;
-import static org.eclipse.capella.sysmlv2.bridge.mappings.MapperConstants.CAPELLA_ALLOCATED_FUNCTION_PORTS;
-import static org.eclipse.capella.sysmlv2.bridge.mappings.MapperConstants.CAPELLA_ORIENTATION;
-
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -25,6 +21,7 @@ import java.util.stream.Stream;
 
 import org.eclipse.capella.model.transverse.services.CommonCreationService;
 import org.eclipse.capella.model.transverse.services.CommonUpdateService;
+import org.eclipse.capella.sysmlv2.bridge.mappings.ArcadiaNames;
 import org.eclipse.capella.sysmlv2.bridge.mappings.FeatureMappingCatalog;
 import org.eclipse.capella.sysmlv2.bridge.mappings.MapperUtils;
 import org.eclipse.emf.ecore.EObject;
@@ -40,6 +37,10 @@ import org.obeonetwork.capella.sysmlv2.transformer.mapping.FeatureMapping;
 import org.obeonetwork.capella.sysmlv2.transformer.transformation.TransformationContext;
 import org.polarsys.capella.core.data.cs.Component;
 import org.polarsys.capella.core.data.fa.ComponentPort;
+import org.polarsys.capella.core.data.fa.FaPackage;
+import org.polarsys.capella.core.data.fa.FunctionPort;
+import org.polarsys.capella.core.data.information.InformationPackage;
+import org.polarsys.capella.core.data.information.PortAllocation;
 
 /**
  * Maps a Capella {@link ComponentPort} to an Arcadia component port.
@@ -53,15 +54,15 @@ public final class ComponentPortMapper extends ElementMapper<ComponentPort, Port
     private static final CommonUpdateService COMMON_UPDATE_SERVICE = new CommonUpdateService();
 
     public ComponentPortMapper() {
-        super(ComponentPort.class, ARCADIA_COMPONENT_PORT);
+        super(ComponentPort.class, ArcadiaNames.COMPONENT_PORT);
     }
 
     @Override
     public List<FeatureMapping<ComponentPort>> getFeatureMappings() {
         var componentPortMappings = Stream.of(
-                new DocumentingMapping<ComponentPort>(CAPELLA_ORIENTATION, ARCADIA_COMPONENT_PORT_DIRECTION),
+                new DocumentingMapping<ComponentPort>(FaPackage.Literals.COMPONENT_PORT__ORIENTATION, ArcadiaNames.COMPONENT_PORT_DIRECTION),
                 new FeatureMapping<ComponentPort>(
-                        CAPELLA_ALLOCATED_FUNCTION_PORTS, ARCADIA_COMPONENT_PORT_ALLOCATED_FUNCTION_PORTS, this::mapAllocatedFunctionPorts));
+                        InformationPackage.Literals.PORT__OWNED_PORT_ALLOCATIONS, ArcadiaNames.COMPONENT_PORT_ALLOCATED_FUNCTION_PORTS, this::mapAllocatedFunctionPorts));
 
         var arcadiaElementMapping = FeatureMappingCatalog.<ComponentPort> getArcadiaElementMappings().stream();
 
@@ -84,8 +85,7 @@ public final class ComponentPortMapper extends ElementMapper<ComponentPort, Port
         };
 
         if (portDirection.isEmpty()) {
-            context.diagnostics().addError(source, "Unable to map an unset component port orientation");
-            return null;
+            throw new IllegalStateException("Unable to map an unset component port orientation");
         }
 
         var direction = portDirection.filter(FeatureDirectionKind.class::isInstance)
@@ -108,16 +108,29 @@ public final class ComponentPortMapper extends ElementMapper<ComponentPort, Port
     }
 
     private void mapAllocatedFunctionPorts(ComponentPort source, TransformationContext context) {
-        var allocatedFunctionPorts = source.getAllocatedFunctionPorts().stream()
-                .map(context.traceability()::lookupTarget)
-                .flatMap(Optional::stream)
-                .filter(ItemUsage.class::isInstance)
-                .map(Feature.class::cast)
-                .toList();
+        var traceability = context.traceability();
+        var mappedAllocations = new LinkedHashMap<PortAllocation, Feature>();
+        // The outgoing view preserves the source endpoint and order used by allocatedFunctionPorts.
+        source.getOutgoingPortAllocations().forEach(allocation -> {
+            if (!(allocation.getTargetElement() instanceof FunctionPort functionPort)) {
+                return;
+            }
+            var resolvedPort = Optional.of(functionPort).filter(port -> !port.eIsProxy());
+            if (resolvedPort.filter(traceability::isSkipped).isPresent()) {
+                traceability.skip(allocation);
+                return;
+            }
+            resolvedPort.flatMap(traceability::lookupTarget)
+                    .filter(ItemUsage.class::isInstance)
+                    .map(Feature.class::cast)
+                    .ifPresentOrElse(target -> mappedAllocations.put(allocation, target),
+                            () -> traceability.unregister(allocation));
+        });
 
         COMMON_UPDATE_SERVICE.setFeatureReferenceValues(
-                MapperUtils.require(context.traceability(), source, PortUsage.class), ARCADIA_COMPONENT_PORT,
-                "allocatedFunctionPorts", allocatedFunctionPorts, SysmlPackage.eINSTANCE.getItemUsage());
+                MapperUtils.require(traceability, source, PortUsage.class), ArcadiaNames.COMPONENT_PORT,
+                "allocatedFunctionPorts", new ArrayList<>(mappedAllocations.values()), SysmlPackage.eINSTANCE.getItemUsage());
+        mappedAllocations.keySet().forEach(traceability::markMapped);
     }
 
 }

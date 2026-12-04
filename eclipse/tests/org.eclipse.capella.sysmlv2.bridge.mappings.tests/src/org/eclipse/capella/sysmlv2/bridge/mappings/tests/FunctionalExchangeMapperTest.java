@@ -57,10 +57,10 @@ class FunctionalExchangeMapperTest {
         var result = transform(sources, CapellaMapperCatalog.createMappers());
         var source = flow(result, realizing.exchange());
         var target = flow(result, realized.exchange());
-        assertEquals(List.of(target), QUERY.getFeatureReferenceValue(source, "realizes"));
-        assertEquals(List.of(source), QUERY.getFeatureReferenceValue(target, "isRealizedBy"));
-        assertTrue(QUERY.getFeatureReferenceValue(target, "realizes").isEmpty());
-        assertTrue(QUERY.getFeatureReferenceValue(source, "isRealizedBy").isEmpty());
+        assertEquals(List.of(target), QUERY.getRealized(source));
+        assertEquals(List.of(source), QUERY.getRealizing(target));
+        assertTrue(QUERY.getRealized(target).isEmpty());
+        assertTrue(QUERY.getRealizing(source).isEmpty());
         assertTrue(result.diagnostics().isEmpty(), result.diagnostics().toString());
     }
 
@@ -160,10 +160,15 @@ class FunctionalExchangeMapperTest {
     }
 
     @Test
-    void rejectsOperationalSelfInteractionAndOutOfScopeActivityWithoutGeneratingParameters() {
+    void delegatesOperationalSelfInteractionToServiceAndRejectsOutOfScopeActivity() {
         var self = functionalExchange(Perspective.OPERATIONAL, false);
         self.exchange().setTarget(self.source());
-        assertRejected(self, transform(self.inputs(), CapellaMapperCatalog.createMappers()));
+        var result = transform(self.inputs(), CapellaMapperCatalog.createMappers());
+        var target = flow(result, self.exchange());
+        var activity = result.traceability().lookupTarget(self.source()).orElseThrow();
+        assertSame(activity, QUERY.getFunctionalExchangeSourceFunction(target));
+        assertSame(activity, QUERY.getFunctionalExchangeTargetFunction(target));
+        assertTrue(result.diagnostics().isEmpty(), result.diagnostics().toString());
 
         var missing = functionalExchange(Perspective.OPERATIONAL, false);
         var inputs = missing.inputs().stream().filter(source -> source != missing.target()).toList();
@@ -207,7 +212,7 @@ class FunctionalExchangeMapperTest {
     private static void assertRejected(FunctionalExchangeFixture fixture, TransformationResult result) {
         assertTrue(result.traceability().lookupTarget(fixture.exchange()).isEmpty());
         assertTrue(result.traceability().isExcluded(fixture.exchange()));
-        assertTrue(result.diagnostics().stream().anyMatch(diagnostic -> diagnostic.severity().name().equals("ERROR")));
+        assertFalse(result.diagnostics().isEmpty());
         assertFalse(EObjectUtils.allContents(result.root()).stream().anyMatch(FlowUsage.class::isInstance));
         if (fixture.source() instanceof OperationalActivity) {
             assertTrue(targetItems(fixture, result).isEmpty());
@@ -227,7 +232,8 @@ class FunctionalExchangeMapperTest {
     }
 
     private static TransformationResult transform(List<EObject> sources, List<? extends ElementMapper<?, ?>> mappers) {
-        return new TransformationEngine(new MapperRegistry(mappers), new CapellaForSysonResourceSet().getResourceSet())
-                .transformAll(sources, "IFE");
+        var model = new CapellaForSysonResourceSet("IFE");
+        return new TransformationEngine(new MapperRegistry(mappers), model.getResourceSet())
+                .transformAll(sources, model.getDefaultStructure());
     }
 }

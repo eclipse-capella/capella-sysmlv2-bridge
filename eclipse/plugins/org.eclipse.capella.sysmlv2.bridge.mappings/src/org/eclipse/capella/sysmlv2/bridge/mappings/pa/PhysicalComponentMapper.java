@@ -12,9 +12,6 @@
  *******************************************************************************/
 package org.eclipse.capella.sysmlv2.bridge.mappings.pa;
 
-import static org.eclipse.capella.sysmlv2.bridge.mappings.MapperConstants.ARCADIA_COMPONENT;
-import static org.eclipse.capella.sysmlv2.bridge.mappings.MapperConstants.CAPELLA_KIND;
-
 import java.util.Collection;
 import java.util.List;
 import java.util.Set;
@@ -22,6 +19,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import org.eclipse.capella.model.transverse.services.CommonCreationService;
+import org.eclipse.capella.sysmlv2.bridge.mappings.ArcadiaNames;
 import org.eclipse.capella.sysmlv2.bridge.mappings.FeatureMappingCatalog;
 import org.eclipse.capella.sysmlv2.bridge.mappings.MapperUtils;
 import org.eclipse.emf.ecore.EObject;
@@ -30,6 +28,7 @@ import org.eclipse.syson.sysml.PartUsage;
 import org.obeonetwork.capella.sysmlv2.transformer.mapping.ElementMapper;
 import org.obeonetwork.capella.sysmlv2.transformer.mapping.FeatureMapping;
 import org.obeonetwork.capella.sysmlv2.transformer.transformation.TransformationContext;
+import org.polarsys.capella.core.data.pa.PaPackage;
 import org.polarsys.capella.core.data.pa.PhysicalComponent;
 
 /**
@@ -42,7 +41,7 @@ public final class PhysicalComponentMapper extends ElementMapper<PhysicalCompone
     private static final CommonCreationService COMMON_CREATION_SERVICE = new CommonCreationService();
 
     public PhysicalComponentMapper() {
-        super(PhysicalComponent.class, ARCADIA_COMPONENT);
+        super(PhysicalComponent.class, ArcadiaNames.COMPONENT);
     }
 
     @Override
@@ -77,19 +76,10 @@ public final class PhysicalComponentMapper extends ElementMapper<PhysicalCompone
             parent = context.modelStructure().physicalArchitecture().systemPart().orElseThrow();
         }
 
-        PartUsage target;
         if (source.isActor()) {
-            target = COMMON_CREATION_SERVICE.createActor(parent);
-        } else {
-            target = COMMON_CREATION_SERVICE.createComponent(parent);
+            return COMMON_CREATION_SERVICE.createActor(parent);
         }
-
-        if (target == null) {
-            context.diagnostics().addError(source, "Unable to create a Physical Component");
-            return null;
-        }
-
-        return target;
+        return COMMON_CREATION_SERVICE.createComponent(parent);
     }
 
     @Override
@@ -97,9 +87,8 @@ public final class PhysicalComponentMapper extends ElementMapper<PhysicalCompone
         return Stream.of(
                 FeatureMappingCatalog.ARCADIA_ELEMENT_IGNORED_FEATURES,
                 FeatureMappingCatalog.GENERALIZABLE_ELEMENT_IGNORE_FEATURE,
-                List.of(CAPELLA_KIND))
+                List.of(PaPackage.Literals.PHYSICAL_COMPONENT__KIND.getName()))
                 .flatMap(Collection::stream)
                 .collect(Collectors.toSet());
-
     }
 }
