@@ -47,6 +47,12 @@ public final class ArcadiaNames {
 
     public static final String COMPONENT_EXCHANGE = ARCADIA_PREFIX + CommonQueryService.ARCADIA_COMPONENT_EXCHANGE;
 
+    public static final String EXCHANGE_ALLOCATION = ARCADIA_PREFIX + CommonQueryService.ARCADIA_EXCHANGE_ALLOCATION;
+
+    public static final String EXCHANGE_ALLOCATION_FUNCTIONAL_EXCHANGE = EXCHANGE_ALLOCATION + PATH_SEPARATOR + "functionalExchange";
+
+    public static final String EXCHANGE_ALLOCATION_COMPONENT_EXCHANGE = EXCHANGE_ALLOCATION + PATH_SEPARATOR + "componentExchange";
+
     public static final String COMPONENT_EXCHANGE_CP1 = COMPONENT_EXCHANGE + PATH_SEPARATOR + "cp1";
 
     public static final String COMPONENT_EXCHANGE_CP2 = COMPONENT_EXCHANGE + PATH_SEPARATOR + "cp2";

@@ -28,6 +28,7 @@ import org.eclipse.capella.model.transverse.services.CommonUpdateService;
 import org.eclipse.capella.sysmlv2.bridge.mappings.ArcadiaNames;
 import org.eclipse.capella.sysmlv2.bridge.mappings.FeatureMappingCatalog;
 import org.eclipse.capella.sysmlv2.bridge.mappings.MapperUtils;
+import org.eclipse.capella.sysmlv2.bridge.mappings.SysmlNames;
 import org.eclipse.emf.ecore.EClass;
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.syson.sysml.Feature;
@@ -91,6 +92,8 @@ public final class ComponentExchangeMapper extends ElementMapper<ComponentExchan
         var mappings = new ArrayList<FeatureMapping<ComponentExchange>>(FeatureMappingCatalog.getArcadiaElementMappings());
         mappings.add(new DocumentingMapping<>(ModellingcorePackage.Literals.ABSTRACT_INFORMATION_FLOW__SOURCE, ArcadiaNames.COMPONENT_EXCHANGE_CP1));
         mappings.add(new DocumentingMapping<>(ModellingcorePackage.Literals.ABSTRACT_INFORMATION_FLOW__TARGET, ArcadiaNames.COMPONENT_EXCHANGE_CP2));
+        mappings.add(new DocumentingMapping<>(FaPackage.Literals.COMPONENT_EXCHANGE__OWNED_COMPONENT_EXCHANGE_FUNCTIONAL_EXCHANGE_ALLOCATIONS,
+                SysmlNames.OWNED_RELATIONSHIP));
         mappings.add(new DocumentingMapping<>(FaPackage.Literals.COMPONENT_EXCHANGE__SOURCE_PORT, ArcadiaNames.COMPONENT_EXCHANGE_CP1));
         mappings.add(new DocumentingMapping<>(FaPackage.Literals.COMPONENT_EXCHANGE__TARGET_PORT, ArcadiaNames.COMPONENT_EXCHANGE_CP2));
         mappings.add(new FeatureMapping<>(ModellingcorePackage.Literals.ABSTRACT_INFORMATION_FLOW__CONVOYED_INFORMATIONS, ArcadiaNames.COMPONENT_EXCHANGE_ALLOCATED_EXCHANGE_ITEMS,

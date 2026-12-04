@@ -20,6 +20,7 @@ import static org.eclipse.capella.model.transverse.services.CommonQueryService.P
 
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Stream;
 
 import org.eclipse.capella.model.transverse.services.CommonQueryService;
 import org.eclipse.capella.model.transverse.services.CommonUpdateService;
@@ -31,6 +32,7 @@ import org.obeonetwork.capella.sysmlv2.transformer.mapping.FeatureMapping;
 import org.obeonetwork.capella.sysmlv2.transformer.transformation.EObjectUtils;
 import org.obeonetwork.capella.sysmlv2.transformer.transformation.TransformationContext;
 import org.polarsys.capella.common.data.modellingcore.ModellingcorePackage;
+import org.polarsys.capella.core.data.capellacore.CapellaElement;
 import org.polarsys.capella.core.data.capellacore.CapellacorePackage;
 import org.polarsys.capella.core.data.capellacore.NamedElement;
 import org.polarsys.capella.core.data.cs.Component;
@@ -76,9 +78,20 @@ public final class FeatureMappingCatalog {
      * @return the feature mappings
      */
     public static <S extends NamedElement> List<FeatureMapping<S>> getArcadiaElementMappings() {
+        var name = new FeatureMapping<S>(ModellingcorePackage.Literals.ABSTRACT_NAMED_ELEMENT__NAME, SysmlNames.DECLARED_NAME,
+                (source, context) -> MapperUtils.require(context.traceability(), source, Element.class).setDeclaredName(source.getName()));
+        return Stream.concat(Stream.of(name), FeatureMappingCatalog.<S>getArcadiaElementMetadataMappings().stream()).toList();
+    }
+
+    /**
+     * Creates metadata mappings shared by named elements and unnamed relationships.
+     *
+     * @param <S>
+     *            the mapped Capella element type
+     * @return the metadata mappings
+     */
+    public static <S extends CapellaElement> List<FeatureMapping<S>> getArcadiaElementMetadataMappings() {
         return List.of(
-                new FeatureMapping<>(ModellingcorePackage.Literals.ABSTRACT_NAMED_ELEMENT__NAME, SysmlNames.DECLARED_NAME,
-                        (source, context) -> MapperUtils.require(context.traceability(), source, Element.class).setDeclaredName(source.getName())),
                 new FeatureMapping<>(CapellacorePackage.Literals.CAPELLA_ELEMENT__DESCRIPTION, SysmlNames.DESCRIPTION,
                         (source, context) -> COMMON_UPDATE_SERVICE.setElementDescription(MapperUtils.require(context.traceability(), source, Element.class), source.getDescription())),
                 new FeatureMapping<>(CapellacorePackage.Literals.CAPELLA_ELEMENT__STATUS, ArcadiaNames.STATUS, FeatureMappingCatalog::mapStatus),
@@ -86,7 +99,7 @@ public final class FeatureMappingCatalog {
                         (source, context) -> MapperUtils.require(context.traceability(), source, Element.class).getAliasIds().add(source.getId())));
     }
 
-    private static void mapStatus(NamedElement source, TransformationContext context) {
+    private static void mapStatus(CapellaElement source, TransformationContext context) {
         if (source.getStatus() == null) {
             return;
         }

@@ -114,7 +114,7 @@ class RealizationCoverageTest {
         assertTrue(implementedTypes.containsAll(featureMappedTypes));
         assertTrue(implementedTypes.containsAll(inheritedTypes.keySet()));
         assertTrue(implementedTypes.contains(FaPackage.Literals.FUNCTIONAL_CHAIN));
-        assertFalse(implementedTypes.contains(FaPackage.Literals.COMPONENT_EXCHANGE_FUNCTIONAL_EXCHANGE_ALLOCATION));
+        assertTrue(implementedTypes.contains(FaPackage.Literals.COMPONENT_EXCHANGE_FUNCTIONAL_EXCHANGE_ALLOCATION));
         assertEquals(CapellaMapperCatalog.createMappers().size() + featureMappedTypes.size() + inheritedTypes.size(), implementedTypes.size());
         assertTrue(markdown.contains("| Implemented classes |"));
         var functionRealizationEntry = "::FunctionRealization\n\nTarget: " + REALIZED;

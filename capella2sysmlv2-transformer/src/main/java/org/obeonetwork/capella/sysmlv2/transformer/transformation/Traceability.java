@@ -123,6 +123,12 @@ public final class Traceability {
         return mappings.containsKey(source);
     }
 
+    /** Returns whether the target is registered for any source, using object identity. */
+    public boolean containsTarget(EObject target) {
+        Objects.requireNonNull(target);
+        return mappings.containsValue(target);
+    }
+
     /**
      * Tests whether a source was excluded from the transformation.
      *
