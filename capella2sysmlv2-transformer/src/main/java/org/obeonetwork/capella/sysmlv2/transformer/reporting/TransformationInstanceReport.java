@@ -20,10 +20,11 @@ import org.eclipse.emf.ecore.EClass;
 import org.obeonetwork.capella.sysmlv2.transformer.diagnostic.TransformationDiagnostic;
 
 /**
- * Counts source-element outcomes and actual library usage for one transformation.
+ * Reports source-element outcomes, generated model size and actual library usage for one transformation.
  */
 public record TransformationInstanceReport(List<ElementOutcome> elements,
-        List<TransformationDiagnostic> diagnostics, Set<String> usedLibraryClasses) {
+        List<TransformationDiagnostic> diagnostics, Set<String> usedLibraryClasses,
+        long generatedElementCount, long generatedElementCountExcludingDefaultStructure) {
 
     public TransformationInstanceReport {
         elements = List.copyOf(elements);
@@ -34,11 +35,11 @@ public record TransformationInstanceReport(List<ElementOutcome> elements,
     /**
      * Returns the input model coverage sentence shared by the CLI and the instance report.
      */
-    public String coverageSummary(TransformationCoverageReport meta) {
+    public String coverageSummary() {
         long transformable = 0;
         long mapped = 0;
         for (var element : this.elements) {
-            if (!meta.isUnsupported(element.sourceType())) {
+            if (element.transformable()) {
                 transformable++;
                 if (element.status() == ElementMappingOutcome.MAPPED) {
                     mapped++;
@@ -60,7 +61,7 @@ public record TransformationInstanceReport(List<ElementOutcome> elements,
     /**
      * Identifies a source element's type, reporting group and final outcome.
      */
-    public record ElementOutcome(EClass sourceType, String perspective, String modelPackage, ElementMappingOutcome status) {
+    public record ElementOutcome(EClass sourceType, String perspective, String modelPackage, ElementMappingOutcome status, boolean transformable) {
         public ElementOutcome {
             Objects.requireNonNull(sourceType);
             Objects.requireNonNull(perspective);
