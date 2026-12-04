@@ -54,10 +54,10 @@ class ExchangeItemMapperTest {
         var result = transform(architecture);
         var source = assertInstanceOf(ItemUsage.class, result.traceability().lookupTarget(realizing).orElseThrow());
         var target = assertInstanceOf(ItemUsage.class, result.traceability().lookupTarget(realized).orElseThrow());
-        assertTrue(QUERY.getFeatureReferenceValue(source, "realizes").isEmpty());
-        assertTrue(QUERY.getFeatureReferenceValue(target, "isRealizedBy").isEmpty());
-        assertTrue(QUERY.getFeatureReferenceValue(target, "realizes").isEmpty());
-        assertTrue(QUERY.getFeatureReferenceValue(source, "isRealizedBy").isEmpty());
+        assertTrue(QUERY.getRealized(source).isEmpty());
+        assertTrue(QUERY.getRealizing(target).isEmpty());
+        assertTrue(QUERY.getRealized(target).isEmpty());
+        assertTrue(QUERY.getRealizing(source).isEmpty());
         assertTrue(result.diagnostics().isEmpty(), result.diagnostics().toString());
     }
 
@@ -117,8 +117,8 @@ class ExchangeItemMapperTest {
             EObject source) {
         var sourceResource = new ResourceImpl(URI.createURI("test:/exchange-item.capella"));
         sourceResource.getContents().add(source);
-        var targetModel = new CapellaForSysonResourceSet();
+        var targetModel = new CapellaForSysonResourceSet("IFE");
         return new TransformationEngine(new MapperRegistry(CapellaMapperCatalog.createMappers()),
-                targetModel.getResourceSet()).transform(source, "IFE");
+                targetModel.getResourceSet()).transform(source, targetModel.getDefaultStructure());
     }
 }

@@ -12,9 +12,6 @@
  *******************************************************************************/
 package org.eclipse.capella.sysmlv2.bridge.mappings.tests;
 
-import static org.eclipse.capella.sysmlv2.bridge.mappings.MapperConstants.ARCADIA_INVOLVED_COMPONENTS;
-import static org.eclipse.capella.sysmlv2.bridge.mappings.MapperConstants.ARCADIA_INVOLVED_FUNCTIONAL_CHAINS;
-import static org.eclipse.capella.sysmlv2.bridge.mappings.MapperConstants.ARCADIA_INVOLVED_FUNCTIONS;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -26,6 +23,9 @@ import java.util.List;
 import org.eclipse.capella.model.transverse.services.CommonCreationService;
 import org.eclipse.capella.model.transverse.services.CommonQueryService;
 import org.eclipse.capella.sysmlv2.bridge.application.CapellaForSysonResourceSet;
+import org.eclipse.capella.sysmlv2.bridge.application.reporting.TransformationInstanceAnalyzer;
+import org.eclipse.capella.sysmlv2.bridge.application.transformation.ModelTransformationUtils;
+import org.eclipse.capella.sysmlv2.bridge.mappings.ArcadiaNames;
 import org.eclipse.capella.sysmlv2.bridge.mappings.CapellaMapperCatalog;
 import org.eclipse.capella.sysmlv2.bridge.mappings.ctx.CapabilityMapper;
 import org.eclipse.emf.common.util.URI;
@@ -35,19 +35,24 @@ import org.eclipse.syson.sysml.OccurrenceUsage;
 import org.eclipse.syson.sysml.SysmlFactory;
 import org.junit.jupiter.api.Test;
 import org.obeonetwork.capella.sysmlv2.transformer.TransformationEngine;
-import org.obeonetwork.capella.sysmlv2.transformer.arcadia.ArcadiaModelStructureBuilder;
 import org.obeonetwork.capella.sysmlv2.transformer.mapping.MapperRegistry;
+import org.obeonetwork.capella.sysmlv2.transformer.reporting.TransformationCoverageAnalyzer;
+import org.obeonetwork.capella.sysmlv2.transformer.reporting.TransformationInstanceReport.ElementMappingOutcome;
+import org.obeonetwork.capella.sysmlv2.transformer.reporting.TransformationInstanceReport.ElementOutcome;
 import org.obeonetwork.capella.sysmlv2.transformer.transformation.EObjectUtils;
 import org.obeonetwork.capella.sysmlv2.transformer.transformation.TransformationContext;
 import org.obeonetwork.capella.sysmlv2.transformer.transformation.TransformationResult;
 import org.polarsys.capella.core.data.capellacommon.CapellacommonFactory;
+import org.polarsys.capella.core.data.capellacore.Involvement;
 import org.polarsys.capella.core.data.cs.BlockArchitecture;
 import org.polarsys.capella.core.data.cs.Component;
 import org.polarsys.capella.core.data.ctx.CtxFactory;
+import org.polarsys.capella.core.data.ctx.CtxPackage;
 import org.polarsys.capella.core.data.fa.AbstractFunction;
 import org.polarsys.capella.core.data.fa.FaFactory;
 import org.polarsys.capella.core.data.interaction.AbstractCapability;
 import org.polarsys.capella.core.data.interaction.InteractionFactory;
+import org.polarsys.capella.core.data.interaction.InteractionPackage;
 import org.polarsys.capella.core.data.la.LaFactory;
 import org.polarsys.capella.core.data.oa.OaFactory;
 import org.polarsys.capella.core.data.pa.PaFactory;
@@ -59,8 +64,8 @@ class CapabilityMapperTest {
             var fixture = fixture(perspective);
             fixture.capability().setName("Move Cursor");
             fixture.capability().setDescription("Moves the cursor on screen");
-            var model = new CapellaForSysonResourceSet();
-            var context = new TransformationContext(new ArcadiaModelStructureBuilder().build("Test", model.getResourceSet()));
+            var model = new CapellaForSysonResourceSet("Test");
+            var context = new TransformationContext(model.getDefaultStructure());
             var structure = context.modelStructure();
             var output = new ResourceImpl(URI.createURI("test:/capabilities.sysml"));
             model.getResourceSet().getResources().add(output);
@@ -98,19 +103,26 @@ class CapabilityMapperTest {
             assertEquals(List.of(functionTarget), query.getFeatureReferenceValue(target, "involvedFunctions"));
             assertEquals(List.of(componentTarget), query.getFeatureReferenceValue(target, "involvedComponents"));
             assertEquals(List.of(chainTarget), query.getFeatureReferenceValue(target, "involvedFunctionalChains"));
+            assertTrue(fixture.capability().getOwnedFunctionalChainAbstractCapabilityInvolvements().stream()
+                    .allMatch(context.traceability()::isMapped));
             assertTrue(context.diagnostics().collect().isEmpty(), context.diagnostics().collect().toString());
 
             var sources = new ArrayList<>(EObjectUtils.allContents(fixture.architecture()));
             sources.addAll(List.of(fixture.function(), fixture.component(), chain));
             var result = new TransformationEngine(new MapperRegistry(CapellaMapperCatalog.createMappers()), model.getResourceSet())
-                    .transformAll(sources, "Test");
+                    .transformAll(sources, model.getDefaultStructure());
             var occurrence = assertInstanceOf(OccurrenceUsage.class, result.traceability().lookupTarget(fixture.capability()).orElseThrow());
             assertEquals(List.of(result.traceability().lookupTarget(fixture.function()).orElseThrow()),
                     query.getFeatureReferenceValue(occurrence, "involvedFunctions"));
             assertEquals(List.of(result.traceability().lookupTarget(fixture.component()).orElseThrow()),
                     query.getFeatureReferenceValue(occurrence, "involvedComponents"));
+            assertTrue(fixture.capability().getOwnedAbstractFunctionAbstractCapabilityInvolvements().stream()
+                    .allMatch(result.traceability()::isMapped));
+            assertTrue(result.traceability().isMapped(fixture.componentInvolvement()));
             assertTrue(query.getFeatureReferenceValue(occurrence, "involvedFunctionalChains").isEmpty());
             assertTrue(result.traceability().isSkipped(chain));
+            assertTrue(fixture.capability().getOwnedFunctionalChainAbstractCapabilityInvolvements().stream()
+                    .allMatch(result.traceability()::isSkipped));
             assertEquals(2, result.diagnostics().size(), result.diagnostics().toString());
             assertTrue(result.diagnostics().stream().allMatch(value -> value.severity().name().equals("WARNING")), result.diagnostics().toString());
         }
@@ -126,7 +138,7 @@ class CapabilityMapperTest {
     }
 
     @Test
-    void missingFailedAndWronglyTypedChainReferencesRemainErrors() {
+    void missingFailedAndWronglyTypedChainReferencesProduceErrors() {
         for (var status : List.of("missing", "failed", "wrong type")) {
             var architecture = CtxFactory.eINSTANCE.createSystemAnalysis();
             var pkg = CtxFactory.eINSTANCE.createCapabilityPkg();
@@ -137,8 +149,7 @@ class CapabilityMapperTest {
             var involvement = InteractionFactory.eINSTANCE.createFunctionalChainAbstractCapabilityInvolvement();
             involvement.setInvolved(chain);
             capability.getOwnedFunctionalChainAbstractCapabilityInvolvements().add(involvement);
-            var context = new TransformationContext(new ArcadiaModelStructureBuilder().build("Test",
-                    new CapellaForSysonResourceSet().getResourceSet()));
+            var context = new TransformationContext(new CapellaForSysonResourceSet("Test").getDefaultStructure());
             if (status.equals("failed")) {
                 context.traceability().unregister(chain);
             } else if (status.equals("wrong type")) {
@@ -147,8 +158,9 @@ class CapabilityMapperTest {
             var mapper = new CapabilityMapper();
             mapper.createAndRegister(capability, context);
             mapper.mapFeatures(capability, context);
+            assertTrue(context.traceability().isExcluded(involvement), status);
             assertTrue(context.diagnostics().collect().stream().anyMatch(value -> value.severity().name().equals("ERROR")
-                    && value.message().contains("Unable to map " + ARCADIA_INVOLVED_FUNCTIONAL_CHAINS)), status);
+                    && value.message().contains("Unable to map " + ArcadiaNames.INVOLVED_FUNCTIONAL_CHAINS)), status);
             assertTrue(context.diagnostics().collect().stream().noneMatch(value -> value.severity().name().equals("WARNING")), status);
         }
     }
@@ -178,15 +190,25 @@ class CapabilityMapperTest {
         var componentInvolvement = CtxFactory.eINSTANCE.createCapabilityInvolvement();
         componentInvolvement.setInvolved(component);
         capability.getOwnedCapabilityInvolvements().add(componentInvolvement);
-        var result = transform(architecture);
+        var resource = new ResourceImpl(URI.createURI("test:/capability.capella"));
+        resource.getContents().add(architecture);
+        var transformation = ModelTransformationUtils.transform(architecture, "IFE");
+        var result = transformation.result();
         var target = assertInstanceOf(OccurrenceUsage.class, result.traceability().lookupTarget(capability).orElseThrow());
         assertEquals("Move Cursor", target.getDeclaredName());
         var query = new CommonQueryService();
         assertEquals("Moves the cursor on screen", query.getArcadiaElementDescription(target));
-        assertTrue(query.getFeatureReferenceValue(target, ARCADIA_INVOLVED_FUNCTIONS).contains(result.traceability().lookupTarget(function).orElseThrow()));
-        assertTrue(query.getFeatureReferenceValue(target, ARCADIA_INVOLVED_COMPONENTS).contains(result.traceability().lookupTarget(component).orElseThrow()));
+        assertTrue(query.getFeatureReferenceValue(target, ArcadiaNames.INVOLVED_FUNCTIONS).contains(result.traceability().lookupTarget(function).orElseThrow()));
+        assertTrue(query.getFeatureReferenceValue(target, CommonQueryService.ARCADIA_INVOLVED_COMPONENTS).contains(result.traceability().lookupTarget(component).orElseThrow()));
         assertTrue(query.getCapabilities(target).contains(target));
         assertTrue(result.diagnostics().isEmpty(), result.diagnostics().toString());
+
+        var meta = TransformationCoverageAnalyzer.analyze(List.of(CtxPackage.eINSTANCE, InteractionPackage.eINSTANCE),
+                List.of(new CapabilityMapper()), List.of(), List.of(), null);
+        var report = TransformationInstanceAnalyzer.analyze(transformation, meta);
+        assertEquals(List.of(ElementMappingOutcome.MAPPED, ElementMappingOutcome.MAPPED),
+                report.elements().stream().filter(element -> List.of(involvement.eClass(), componentInvolvement.eClass()).contains(element.sourceType()))
+                        .map(ElementOutcome::status).toList());
     }
 
     @Test
@@ -210,7 +232,7 @@ class CapabilityMapperTest {
             var involvement = OaFactory.eINSTANCE.createEntityOperationalCapabilityInvolvement();
             involvement.setInvolved(entity);
             capability.getOwnedEntityOperationalCapabilityInvolvements().add(involvement);
-            return new Fixture(architecture, capability, OaFactory.eINSTANCE.createOperationalActivity(), entity);
+            return new Fixture(architecture, capability, OaFactory.eINSTANCE.createOperationalActivity(), entity, involvement);
         }
         BlockArchitecture architecture = perspective.equals("Logical")
                 ? LaFactory.eINSTANCE.createLogicalArchitecture()
@@ -230,16 +252,17 @@ class CapabilityMapperTest {
         AbstractFunction function = perspective.equals("Logical")
                 ? LaFactory.eINSTANCE.createLogicalFunction()
                 : PaFactory.eINSTANCE.createPhysicalFunction();
-        return new Fixture(architecture, capability, function, component);
+        return new Fixture(architecture, capability, function, component, involvement);
     }
 
-    private record Fixture(BlockArchitecture architecture, AbstractCapability capability, AbstractFunction function, Component component) {
+    private record Fixture(BlockArchitecture architecture, AbstractCapability capability, AbstractFunction function, Component component,
+            Involvement componentInvolvement) {
     }
 
     private static TransformationResult transform(EObject source) {
         var resource = new ResourceImpl(URI.createURI("test:/capability.capella"));
         resource.getContents().add(source);
-        var model = new CapellaForSysonResourceSet();
-        return new TransformationEngine(new MapperRegistry(CapellaMapperCatalog.createMappers()), model.getResourceSet()).transform(source, "IFE");
+        var model = new CapellaForSysonResourceSet("IFE");
+        return new TransformationEngine(new MapperRegistry(CapellaMapperCatalog.createMappers()), model.getResourceSet()).transform(source, model.getDefaultStructure());
     }
 }
