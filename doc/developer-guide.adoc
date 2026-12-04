@@ -9,7 +9,7 @@
 This guide describes how to build, test, package, and release `capella2sysmlv2` from source.
 
 For installation and command-line usage, see link:../README.adoc[the user documentation].
-For implemented capabilities and planned work, see link:project-status.adoc[Project Status and Roadmap].
+For implemented capabilities and planned work, see link:project-status.adoc[Project Status and Roadmap]. 
 
 == Development Requirements
 
@@ -251,7 +251,7 @@ Review the reported error count and diagnostics, and compare the CLI coverage su
 
 Implement the typed mapper in the mappings bundle, declare its feature mappings, add focused tests, and register it in `CapellaMapperCatalog.createMappers()`.
 
-The meta report derives missing bridge support directly from the loaded library: a concept with no implemented mapper and no explicit non-mapping decision is listed as `Not implemented`. New library concepts, including view definitions, appear automatically without maintaining a separate backlog.
+The meta report derives missing bridge support directly from the loaded library: a concept with no implemented mapper, no feature mapping declaring it as a created concept, and no explicit non-mapping decision is listed as `Not implemented`. New library concepts, including view definitions, appear automatically without maintaining a separate backlog.
 
 === Semantic Mapping Coverage Reports
 
