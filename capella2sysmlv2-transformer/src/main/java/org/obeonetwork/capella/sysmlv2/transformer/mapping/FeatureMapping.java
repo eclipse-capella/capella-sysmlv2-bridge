@@ -39,16 +39,25 @@ public class FeatureMapping<S extends EObject> {
 
     private final EClass mappedReferencedElementType;
 
+    private final String createdConcept;
+
     public FeatureMapping(EStructuralFeature capellaFeature, String sysmlFeature, BiConsumer<S, TransformationContext> transformation) {
-        this(capellaFeature, sysmlFeature, transformation, null);
+        this(capellaFeature, sysmlFeature, transformation, null, null);
+    }
+
+    /** Declares the library concept created by this feature mapping. */
+    public FeatureMapping(EStructuralFeature capellaFeature, String sysmlFeature, String createdConcept,
+            BiConsumer<S, TransformationContext> transformation) {
+        this(capellaFeature, sysmlFeature, transformation, null, Objects.requireNonNull(createdConcept, "createdConcept must not be null"));
     }
 
     private FeatureMapping(EStructuralFeature capellaFeature, String sysmlFeature, BiConsumer<S, TransformationContext> transformation,
-            EClass mappedReferencedElementType) {
+            EClass mappedReferencedElementType, String createdConcept) {
         this.capellaFeature = Objects.requireNonNull(capellaFeature, "capellaFeature must not be null");
         this.sysmlFeature = Objects.requireNonNull(sysmlFeature, "sysmlFeature must not be null");
         this.transformation = Objects.requireNonNull(transformation, "transformation must not be null");
         this.mappedReferencedElementType = mappedReferencedElementType;
+        this.createdConcept = createdConcept;
     }
 
     /**
@@ -68,7 +77,7 @@ public class FeatureMapping<S extends EObject> {
         if (!capellaFeature.getEReferenceType().isSuperTypeOf(elementType)) {
             throw new IllegalArgumentException(elementType.getName() + " is not a valid element type for " + capellaFeature.getName());
         }
-        return new FeatureMapping<>(capellaFeature, sysmlFeature, transformation, elementType);
+        return new FeatureMapping<>(capellaFeature, sysmlFeature, transformation, elementType, null);
     }
 
     /**
@@ -83,6 +92,11 @@ public class FeatureMapping<S extends EObject> {
      */
     public Optional<EClass> getMappedReferencedElementType() {
         return Optional.ofNullable(this.mappedReferencedElementType);
+    }
+
+    /** Returns the qualified name of the library concept this mapping creates, if declared. */
+    public Optional<String> getCreatedConcept() {
+        return Optional.ofNullable(this.createdConcept);
     }
 
     public EStructuralFeature getCapellaFeature() {
