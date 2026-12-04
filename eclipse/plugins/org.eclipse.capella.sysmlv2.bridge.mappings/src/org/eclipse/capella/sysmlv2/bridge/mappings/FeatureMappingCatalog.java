@@ -80,7 +80,7 @@ public final class FeatureMappingCatalog {
     public static <S extends NamedElement> List<FeatureMapping<S>> getArcadiaElementMappings() {
         var name = new FeatureMapping<S>(ModellingcorePackage.Literals.ABSTRACT_NAMED_ELEMENT__NAME, SysmlNames.DECLARED_NAME,
                 (source, context) -> MapperUtils.require(context.traceability(), source, Element.class).setDeclaredName(source.getName()));
-        return Stream.concat(Stream.of(name), FeatureMappingCatalog.<S>getArcadiaElementMetadataMappings().stream()).toList();
+        return Stream.concat(Stream.of(name), FeatureMappingCatalog.<S> getArcadiaElementMetadataMappings().stream()).toList();
     }
 
     /**
@@ -127,7 +127,8 @@ public final class FeatureMappingCatalog {
      */
     public static <S extends AbstractFunction> List<FeatureMapping<S>> getFunctionMappings() {
         return List.of(
-                new FeatureMapping<>(FaPackage.Literals.ABSTRACT_FUNCTION__OWNED_FUNCTION_REALIZATIONS, ARCADIA_PREFIX + ARCADIA_REALIZATION + PATH_SEPARATOR + ARCADIA_REALIZED,
+                new FeatureMapping<>(FaPackage.Literals.ABSTRACT_FUNCTION__OWNED_FUNCTION_REALIZATIONS,
+                        ARCADIA_PREFIX + ARCADIA_REALIZATION + PATH_SEPARATOR + ARCADIA_REALIZED, ARCADIA_PREFIX + ARCADIA_REALIZATION,
                         (S source, TransformationContext context) -> MapperUtils.mapRealizationLinks(source.getOwnedFunctionRealizations(),
                                 context.traceability())),
                 new DocumentingMapping<>(FaPackage.Literals.ABSTRACT_FUNCTION__OUT_FUNCTION_REALIZATIONS, ARCADIA_PREFIX + ARCADIA_REALIZATION + PATH_SEPARATOR + ARCADIA_REALIZED),
@@ -143,7 +144,8 @@ public final class FeatureMappingCatalog {
      */
     public static <S extends Port> List<FeatureMapping<S>> getPortRealizationMappings() {
         return List.of(
-                new FeatureMapping<>(InformationPackage.Literals.PORT__OWNED_PORT_REALIZATIONS, ARCADIA_PREFIX + ARCADIA_REALIZATION + PATH_SEPARATOR + ARCADIA_REALIZED,
+                new FeatureMapping<>(InformationPackage.Literals.PORT__OWNED_PORT_REALIZATIONS,
+                        ARCADIA_PREFIX + ARCADIA_REALIZATION + PATH_SEPARATOR + ARCADIA_REALIZED, ARCADIA_PREFIX + ARCADIA_REALIZATION,
                         (S source, TransformationContext context) -> MapperUtils.mapRealizationLinks(source.getOwnedPortRealizations(),
                                 context.traceability())),
                 new DocumentingMapping<>(InformationPackage.Literals.PORT__OUTGOING_PORT_REALIZATIONS, ARCADIA_PREFIX + ARCADIA_REALIZATION + PATH_SEPARATOR + ARCADIA_REALIZED),
@@ -163,7 +165,8 @@ public final class FeatureMappingCatalog {
         return List.of(
                 new FeatureMapping<>(FaPackage.Literals.ABSTRACT_FUNCTIONAL_BLOCK__OWNED_FUNCTIONAL_ALLOCATION, ArcadiaNames.COMPONENT_ALLOCATED_FUNCTIONS,
                         (source, context) -> MapperUtils.addFunctionAllocation(source, MapperUtils.require(context.traceability(), source, Usage.class), context.traceability())),
-                new FeatureMapping<>(CsPackage.Literals.COMPONENT__OWNED_COMPONENT_REALIZATIONS, ARCADIA_PREFIX + ARCADIA_REALIZATION + PATH_SEPARATOR + ARCADIA_REALIZED,
+                new FeatureMapping<>(CsPackage.Literals.COMPONENT__OWNED_COMPONENT_REALIZATIONS,
+                        ARCADIA_PREFIX + ARCADIA_REALIZATION + PATH_SEPARATOR + ARCADIA_REALIZED, ARCADIA_PREFIX + ARCADIA_REALIZATION,
                         (source, context) -> MapperUtils.mapRealizationLinks(source.getOwnedComponentRealizations(), context.traceability())),
                 new DocumentingMapping<>(CsPackage.Literals.COMPONENT__REALIZED_COMPONENTS, ARCADIA_PREFIX + ARCADIA_REALIZATION + PATH_SEPARATOR + ARCADIA_REALIZED),
                 new DocumentingMapping<>(CsPackage.Literals.COMPONENT__REALIZING_COMPONENTS, ARCADIA_PREFIX + ARCADIA_REALIZATION + PATH_SEPARATOR + ARCADIA_REALIZING),

@@ -98,10 +98,13 @@ public final class ComponentExchangeMapper extends ElementMapper<ComponentExchan
         mappings.add(new DocumentingMapping<>(FaPackage.Literals.COMPONENT_EXCHANGE__TARGET_PORT, ArcadiaNames.COMPONENT_EXCHANGE_CP2));
         mappings.add(new FeatureMapping<>(ModellingcorePackage.Literals.ABSTRACT_INFORMATION_FLOW__CONVOYED_INFORMATIONS, ArcadiaNames.COMPONENT_EXCHANGE_ALLOCATED_EXCHANGE_ITEMS,
                 (source, context) -> mapReferences(source, source.getConvoyedInformations(), ArcadiaNames.ALLOCATED_EXCHANGE_ITEMS, SysmlPackage.eINSTANCE.getItemUsage(), context)));
-        mappings.add(new FeatureMapping<>(FaPackage.Literals.COMPONENT_EXCHANGE__OWNED_COMPONENT_EXCHANGE_REALIZATIONS, ARCADIA_PREFIX + ARCADIA_REALIZATION + PATH_SEPARATOR + ARCADIA_REALIZED,
+        mappings.add(new FeatureMapping<>(FaPackage.Literals.COMPONENT_EXCHANGE__OWNED_COMPONENT_EXCHANGE_REALIZATIONS,
+                ARCADIA_PREFIX + ARCADIA_REALIZATION + PATH_SEPARATOR + ARCADIA_REALIZED, ARCADIA_PREFIX + ARCADIA_REALIZATION,
                 (source, context) -> MapperUtils.mapRealizationLinks(source.getOwnedComponentExchangeRealizations(), context.traceability())));
-        mappings.add(new DocumentingMapping<>(FaPackage.Literals.COMPONENT_EXCHANGE__OUTGOING_COMPONENT_EXCHANGE_REALIZATIONS, ARCADIA_PREFIX + ARCADIA_REALIZATION + PATH_SEPARATOR + ARCADIA_REALIZED));
-        mappings.add(new DocumentingMapping<>(FaPackage.Literals.COMPONENT_EXCHANGE__INCOMING_COMPONENT_EXCHANGE_REALIZATIONS, ARCADIA_PREFIX + ARCADIA_REALIZATION + PATH_SEPARATOR + ARCADIA_REALIZING));
+        mappings.add(
+                new DocumentingMapping<>(FaPackage.Literals.COMPONENT_EXCHANGE__OUTGOING_COMPONENT_EXCHANGE_REALIZATIONS, ARCADIA_PREFIX + ARCADIA_REALIZATION + PATH_SEPARATOR + ARCADIA_REALIZED));
+        mappings.add(
+                new DocumentingMapping<>(FaPackage.Literals.COMPONENT_EXCHANGE__INCOMING_COMPONENT_EXCHANGE_REALIZATIONS, ARCADIA_PREFIX + ARCADIA_REALIZATION + PATH_SEPARATOR + ARCADIA_REALIZING));
         return mappings;
     }
 

@@ -24,6 +24,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.eclipse.emf.ecore.EClass;
 import org.eclipse.emf.ecore.EObject;
@@ -59,7 +60,8 @@ public final class TransformationCoverageAnalyzer {
      * @param alignmentCatalog
      *            declared source-to-target metaclass alignments
      * @param featureMappedBaseType
-     *            supertype used to infer coverage through executable reference mappings, or null to disable this inference
+     *            supertype used to infer coverage through executable reference mappings, or null to disable this
+     *            inference
      * @return the complete coverage report
      */
     public static TransformationCoverageReport analyze(Collection<? extends EPackage> packages, Collection<? extends ElementMapper<?, ?>> mappers,
@@ -211,8 +213,11 @@ public final class TransformationCoverageAnalyzer {
     }
 
     private static List<ArcadiaElementCoverage> analyzeArcadiaConcepts(List<ArcadiaElementDescriptor> inventory, Collection<? extends ElementMapper<?, ?>> mappers) {
-        var usedConcepts = mappers.stream()
-                .map(ElementMapper::getTargetQualifiedName)
+        var usedConcepts = Stream.concat(
+                mappers.stream().map(ElementMapper::getTargetQualifiedName),
+                mappers.stream()
+                        .flatMap(mapper -> mapper.getFeatureMappings().stream())
+                        .flatMap(mapping -> mapping.getCreatedConcept().stream()))
                 .filter(target -> target.startsWith("Arcadia::"))
                 .collect(Collectors.toCollection(LinkedHashSet::new));
 
