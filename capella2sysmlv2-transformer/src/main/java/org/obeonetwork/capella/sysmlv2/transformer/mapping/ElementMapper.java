@@ -87,11 +87,17 @@ public abstract class ElementMapper<S extends EObject, T extends EObject> {
      *            the transformation context
      */
     public final void createAndRegister(S source, TransformationContext context) {
-        var target = this.createTarget(source, context);
-        if (target != null) {
-            context.traceability().register(source, target);
-        } else if (!context.traceability().isSkipped(source)) {
-            context.traceability().unregister(source);
+        try {
+            var target = this.createTarget(source, context);
+            if (target != null) {
+                context.traceability().register(source, target);
+            } else if (!context.traceability().isSkipped(source)) {
+                context.traceability().skip(source);
+                context.diagnostics().addError(source, "Unable to create target " + targetQualifiedName);
+            }
+        } catch (RuntimeException exception) {
+            context.traceability().skip(source);
+            context.diagnostics().addError(source, "Unable to create target " + targetQualifiedName + ": " + exception.getMessage());
         }
     }
 
@@ -116,14 +122,14 @@ public abstract class ElementMapper<S extends EObject, T extends EObject> {
      */
     public final void mapFeatures(S source, TransformationContext context) {
         if (context.traceability().contains(source)) {
-            this.getFeatureMappings().forEach(mapping -> {
+            for (var mapping : this.getFeatureMappings()) {
                 try {
                     mapping.transform(source, context);
                 } catch (RuntimeException exception) {
-                    context.diagnostics().addError(source, "Unable to map feature " + mapping.getCapellaFeature() + ": "
+                    context.diagnostics().addWarning(source, "Unable to map feature " + mapping.getCapellaFeature().getName() + ": "
                             + exception.getMessage());
                 }
-            });
+            }
         }
     }
 
@@ -134,7 +140,8 @@ public abstract class ElementMapper<S extends EObject, T extends EObject> {
      *            the Capella source element
      * @param context
      *            the transformation context
-     * @return the created target, or {@code null} when no target can be created
+     * @return the created target, or {@code null} when no target can be created. Intentional omissions must mark the
+     *         source as skipped in the context traceability.
      */
     protected abstract T createTarget(S source, TransformationContext context);
 

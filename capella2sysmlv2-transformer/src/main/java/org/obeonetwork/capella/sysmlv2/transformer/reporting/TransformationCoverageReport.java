@@ -18,7 +18,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.eclipse.emf.ecore.EClass;
-import org.obeonetwork.capella.sysmlv2.transformer.mapping.MappingStatus;
+import org.eclipse.emf.ecore.EObject;
 
 /**
  * Immutable report containing all transformation coverage dimensions.
@@ -26,31 +26,19 @@ import org.obeonetwork.capella.sysmlv2.transformer.mapping.MappingStatus;
  * @author Raphaël Pagé
  */
 public record TransformationCoverageReport(List<MetaclassCoverage> metaclassCoverages,
-        List<ArcadiaElementCoverage> arcadiaConcepts, Set<String> concreteLibraryClasses, List<MetaclassAlignment> alignments) {
+        List<ArcadiaElementCoverage> arcadiaConcepts, List<MetaclassAlignment> alignments) {
 
     public TransformationCoverageReport {
         metaclassCoverages = List.copyOf(Objects.requireNonNull(metaclassCoverages, "metaclassCoverages must not be null"));
         arcadiaConcepts = List.copyOf(arcadiaConcepts);
-        concreteLibraryClasses = Set.copyOf(concreteLibraryClasses);
         alignments = List.copyOf(Objects.requireNonNull(alignments, "alignments must not be null"));
     }
 
-    public long mappedMetaclassCount() {
+    public Set<EClass> implementedTypes() {
         return this.metaclassCoverages.stream()
-                .filter(coverage -> coverage.status() == MappingStatus.MAPPED)
-                .count();
-    }
-
-    public long partialMetaclassCount() {
-        return this.metaclassCoverages.stream()
-                .filter(coverage -> coverage.status() == MappingStatus.PARTIAL)
-                .count();
-    }
-
-    public long unmappedMetaclassCount() {
-        return this.metaclassCoverages.stream()
-                .filter(coverage -> coverage.status() == MappingStatus.UNMAPPED)
-                .count();
+                .filter(MetaclassCoverage::implemented)
+                .map(MetaclassCoverage::metaclass)
+                .collect(Collectors.toUnmodifiableSet());
     }
 
     /**
@@ -58,16 +46,24 @@ public record TransformationCoverageReport(List<MetaclassCoverage> metaclassCove
      */
     public boolean isUnsupported(EClass sourceType) {
         return this.alignments.stream().anyMatch(alignment -> alignment.sourceType() == sourceType
-                && alignment.status() == AlignmentStatus.NO_EQUIVALENT);
+                && alignment.status() == AlignmentStatus.NO_EQUIVALENT && alignment.directOwnerType() == null);
     }
 
     /**
-     * Returns distinct concrete library definitions declared as mapper targets.
+     * Returns whether an unsupported declaration applies to this source and its direct owner.
      */
+    public boolean isUnsupported(EObject source) {
+        return this.alignments.stream().anyMatch(alignment -> alignment.sourceType() == source.eClass()
+                && alignment.status() == AlignmentStatus.NO_EQUIVALENT
+                && (alignment.directOwnerType() == null || alignment.directOwnerType().isInstance(source.eContainer())));
+    }
+
+    /** Returns the concrete Arcadia concepts declared as element mapper targets or created by feature mappings. */
     public Set<String> declaredLibraryClasses() {
-        return this.metaclassCoverages.stream()
-                .filter(coverage -> coverage.mapperClass() != null)
-                .map(MetaclassCoverage::target).filter(this.concreteLibraryClasses::contains)
+        return this.arcadiaConcepts.stream()
+                .filter(ArcadiaElementCoverage::used)
+                .filter(coverage -> coverage.element().concreteDefinition())
+                .map(coverage -> coverage.element().qualifiedName())
                 .collect(Collectors.toUnmodifiableSet());
     }
 }

@@ -9,7 +9,7 @@
 This guide describes how to build, test, package, and release `capella2sysmlv2` from source.
 
 For installation and command-line usage, see link:../README.adoc[the user documentation].
-For implemented capabilities and planned work, see link:project-status.adoc[Project Status and Roadmap].
+For implemented capabilities and planned work, see link:project-status.adoc[Project Status and Roadmap]. 
 
 == Development Requirements
 
@@ -56,7 +56,8 @@ If equivalent servers are already configured in `~/.m2/settings.xml`, the explic
 
 Never commit a token or a generated settings file containing a token.
 
-The Eclipse application build downloads `arcadia.json` from the `main` branch of the Capella for SysON repository into the application bundle.
+The Eclipse application build bundles `arcadia/library/arcadia.json` and `arcadia/structure/arcadiaDefaultStructure.json` from the released `org.eclipse.capella:capella-application-configuration` JAR.
+The root POM selects Capella for SysON `2026.11.3` for both the library and the Capella services through `capella-for-syson.version`, alongside SysON and Sirius Web `2026.11.2`.
 
 == Repository Structure
 
@@ -79,17 +80,17 @@ Provides reusable test resources and golden-file assertions.
 
 === Equinox and Tycho Modules
 
-`eclipse/target-platform`::
-Defines the Capella 7.0.1 metamodel, EMF, Equinox, and Kitalpha target platform.
+`eclipse/target-platform-<version>`::
+Defines the selected Capella metamodel, EMF, Equinox, and Kitalpha target platform.
 
 `eclipse/plugins/org.eclipse.capella.sysmlv2.bridge.mappings`::
-Contains typed Capella mapper implementations, the curated alignment backlog, and deterministic candidate-source generation.
+Contains typed Capella mapper implementations and their declared alignments.
 
 `eclipse/plugins/org.eclipse.capella.sysmlv2.bridge.application`::
 Implements the Equinox application, typed Capella resource loading, transformation orchestration, bundled Arcadia library loading, and intermediate XMI persistence.
 
 `eclipse/tests/org.eclipse.capella.sysmlv2.bridge.mappings.tests`::
-Tests typed mappings against small EMF models and materializes mapper candidate sources from the installed Capella metamodel.
+Tests typed mappings against small EMF models.
 
 `eclipse/features`::
 Defines the standalone headless product feature.
@@ -133,7 +134,7 @@ Intermediate XMI persistence and reload validation
 ----
 
 The transformation layer does not initialize Equinox, load projects, or serialize textual SysML.
-The engine resolves the definitions required by the generated model structure from the shared `ResourceSet`.
+The application resolves project-template references against the Arcadia and SysML libraries in the shared `ResourceSet`.
 It attaches the generated root to that same `ResourceSet` before creating targets, allowing SysON services to discover Arcadia concepts through `SysONEContentAdapter`.
 
 `MapperRegistry` resolves the first compatible mapper in registration order and rejects duplicate source classes.
@@ -141,15 +142,15 @@ The registry uses the mapper's typed Java source class.
 
 === Dependency-driven construction
 
-`TransformationEngine.transform(root, rootName)` traverses the root and its descendants; `transformAll(sources, rootName)` accepts a `Collection<? extends EObject>` of explicit sources. Both methods invoke mappers only for sources supported by the registry. The `rootName` string names the generated model root.
+`TransformationEngine.transform(root, structure)` traverses the root and its descendants; `transformAll(sources, structure)` accepts a `Collection<? extends EObject>` of explicit sources. Both methods invoke mappers only for sources supported by the registry. The application loads a fresh Arcadia structure from the bundled Capella for SysON project template and names it before transformation.
 
 Sources are indexed by object identity and duplicates are ignored. Independent sources retain encounter order. Each mapper declares its creation prerequisites through `getCreationDependencies(source)`, using read-only source inspection without traceability. Only prerequisites in the supplied scope can be constructed.
 
-The engine recursively resolves dependencies with `CONSTRUCTING`, `READY`, and `FAILED` states. It creates and registers each successful target once. Missing, unsupported, excluded, failed, or out-of-scope prerequisites prevent dependent creation and produce a diagnostic identifying the prerequisite. Cycles report their active source path and fail the affected chain while unrelated sources continue. Discovery and creation exceptions, and null results, exclude the source without retries or placeholders.
+The engine recursively resolves dependencies with `CONSTRUCTING`, `READY`, and `SKIPPED` states. It creates and registers each successful target once. Missing, unsupported, skipped, or out-of-scope prerequisites skip dependent creation and produce a warning identifying the prerequisite. Cycles report their active source path and skip the affected chain while independent sources continue. Discovery and creation exceptions, and null results, skip the source without retries or placeholders. Capella for SysON services are responsible for keeping the target model consistent when a call fails. `createAndRegister` records creation failures, including null service results and exceptions, as error diagnostics. Mappers explicitly mark intentional omissions as skipped.
 
-Functions and components select the nearest compatible source ancestor within their perspective, traversing unmapped packages. Architecture roots reuse the targets provided by `ArcadiaModelStructureBuilder` without a parent dependency. Other elements pass the selected mapped ancestor to their existing creation service; only absence of a compatible source ancestor permits the existing perspective fallback. Ports require their mapped owners and set direction during creation. Creation services own containment: their results are never relocated to reproduce the Capella hierarchy.
+Functions and components select the nearest compatible source ancestor within their perspective, traversing unmapped packages. Architecture roots reuse the targets from the loaded project template without a parent dependency. Other elements pass the selected mapped ancestor to their existing creation service; only absence of a compatible source ancestor permits the existing perspective fallback. Ports require their mapped owners and set direction during creation. Creation services own containment: their results are never relocated to reproduce the Capella hierarchy.
 
-After every construction attempt finishes, successful targets receive their feature mappings once, in construction-completion order. Names, descriptions, allocations, and realizations remain feature mappings. Cross-reference feature mappings do not contribute construction dependencies. Feature failures produce diagnostics while subsequent mappings continue.
+After every construction attempt finishes, successful targets receive their feature mappings once, in construction-completion order. Names, descriptions, allocations, and realizations remain feature mappings. Cross-reference feature mappings do not contribute construction dependencies. Mapping diagnostics retain their severity while subsequent mappings continue. Mappings that handle individual missing values retain their valid values. Allocations and realizations requiring skipped endpoints are omitted and reported.
 
 The public services are concrete single implementations: `TransformationContext`, `Traceability`, `DiagnosticsCollector`, and `MapperRegistry`. `ElementMapper` exposes `getCreationDependencies`, `createAndRegister`, and `mapFeatures`; `FeatureMapping` stores coverage metadata and a context-aware action. Catalog registration requires no priorities. Coverage-report containment fields still describe the Capella metamodel.
 The transformation context contains the model structure, identity-based traceability, diagnostics, and exclusion state. It does not contain transformation options or a deferred reference resolver.
@@ -178,12 +179,14 @@ This build runs the regular unit, functional, and integration tests without star
 
 === Standalone Products
 
-Build the Equinox bundles and Linux and Windows products with:
+Choose one product profile per build. The release workflow runs `capella-product-7.1.0` and `capella-product-7.0.1` separately.
+
+To package the Capella 7.0.1 products for Linux and Windows, run:
 
 [source,bash]
 ----
 mvn --settings .github/maven-settings.xml \
-  -Pcapella-product \
+  -Pcapella-product-7.0.1 \
   -DskipTests \
   clean package
 ----
@@ -192,18 +195,18 @@ The materialized products are created under:
 
 [source,text]
 ----
-eclipse/product/org.eclipse.capella.sysmlv2.bridge.product/
-  target/products/org.eclipse.capella.sysmlv2.bridge.product/linux/gtk/x86_64/
-  target/products/org.eclipse.capella.sysmlv2.bridge.product/win32/win32/x86_64/
+eclipse/product/org.eclipse.capella.sysmlv2.bridge.product.7.0.1/
+  target/products/org.eclipse.capella.sysmlv2.bridge.product.7.0.1/linux/gtk/x86_64/
+  target/products/org.eclipse.capella.sysmlv2.bridge.product.7.0.1/win32/win32/x86_64/
 ----
 
 The distributable archives are:
 
 [source,text]
 ----
-eclipse/product/org.eclipse.capella.sysmlv2.bridge.product/target/products/
-  org.eclipse.capella.sysmlv2.bridge.product-linux.gtk.x86_64.tar.gz
-  org.eclipse.capella.sysmlv2.bridge.product-win32.win32.x86_64.zip
+eclipse/product/org.eclipse.capella.sysmlv2.bridge.product.7.0.1/target/products/
+  org.eclipse.capella.sysmlv2.bridge.product.7.0.1-linux.gtk.x86_64.tar.gz
+  org.eclipse.capella.sysmlv2.bridge.product.7.0.1-win32.win32.x86_64.zip
 ----
 
 === Product Integration Test
@@ -213,7 +216,7 @@ Run the complete build and standalone IFE product integration test with:
 [source,bash]
 ----
 mvn --settings .github/maven-settings.xml \
-  -Pcapella-product,capella-product-it \
+  -Pcapella-product-7.0.1 \
   clean verify
 ----
 
@@ -235,38 +238,31 @@ Run the materialized Linux product:
 [source,bash]
 ----
 env -u DISPLAY \
-  eclipse/product/org.eclipse.capella.sysmlv2.bridge.product/target/products/\
-org.eclipse.capella.sysmlv2.bridge.product/linux/gtk/x86_64/capella2sysmlv2 \
+  eclipse/product/org.eclipse.capella.sysmlv2.bridge.product.7.0.1/target/products/\
+org.eclipse.capella.sysmlv2.bridge.product.7.0.1/linux/gtk/x86_64/capella2sysmlv2 \
   -vm "$JAVA_HOME/bin/java" \
   /tmp/InFlightEntertainmentSystem.zip \
   /tmp/capella2sysmlv2-output
 ----
 
-The expected transformation result is 23 source `LogicalComponent` elements, 23 mapped `PartUsage` elements, and zero errors.
+Review the reported error count and diagnostics, and compare the CLI coverage summary with `output/.capella2sysmlv2/transformation-instance-report.md`.
 
-=== Mapper Candidate Sources
+=== Registering a Mapper
 
-The Tycho mapping test build inventories all Capella semantic packages contributed through `org.eclipse.emf.ecore.generated_package` and writes one typed Java candidate for every non-abstract metaclass without an implemented mapper.
-For the Capella 7.0.1 baseline, it records 252 non-abstract metaclasses and generates 244 candidates after excluding the eight registered production mappers:
+Implement the typed mapper in the mappings bundle, declare its feature mappings, add focused tests, and register it in `CapellaMapperCatalog.createMappers()`.
 
-[source,text]
-----
-eclipse/tests/org.eclipse.capella.sysmlv2.bridge.mappings.tests/target/
-  generated-mapper-sources/
-    mapper-skeletons.txt
-    org/eclipse/capella/sysmlv2/bridge/mappings/candidates/<package>/*Mapper.java
-----
-
-These files are deterministic build artifacts and are neither compiled nor registered as production mappers.
-To implement a mapping, move the relevant candidate into the mapping bundle's handwritten source tree, replace the unsupported-operation body, add coverage metadata and focused tests, then register it explicitly in `CapellaMapperCatalog.createMappers()`.
-The curated 17-entry WIP-derived backlog and the complete generated candidate inventory serve different purposes: the former records assessed semantic priorities, while the latter guarantees structural coverage of the installed metamodel.
+The meta report derives missing bridge support directly from the loaded library: a concept with no implemented mapper, no feature mapping declaring it as a created concept, and no explicit non-mapping decision is listed as `Not implemented`. New library concepts, including view definitions, appear automatically without maintaining a separate backlog.
 
 === Semantic Mapping Coverage Reports
 
 Every successful transformation writes two Markdown reports under `OUTPUT_DIRECTORY/.capella2sysmlv2/`.
 
 * `transformation-instance-report.md` records the input model coverage, diagnostics and Arcadia library usage for the run. The CLI prints the same input model coverage and the error count.
-* `transformation-meta-report.md` describes Capella metaclass and feature mappings, alignments and the Arcadia library concept assessment. Each library concept is classified as implemented, a backlog candidate, explicitly not mapped, or unassessed.
+* `transformation-meta-report.md` describes Capella metaclass and feature mappings, alignments and the Arcadia library concept assessment. Existing library concepts are classified as implemented, explicitly not mapped, or not implemented. The implementation percentage counts implemented definitions against all definitions in the library.
+
+Recoverable mapping failures allow a partial model to be saved and return exit code `0` after reload validation. Logs and `transformation-instance-report.md` identify omitted elements, features, and prerequisite failures. Input loading, transformation setup, report generation, persistence, and reload validation failures still return a nonzero exit code.
+
+`ModelTransformationUtils.transform` logs the diagnostics recorded during transformation. `TransformationInstanceAnalyzer` reads the recorded outcomes without changing traceability or adding diagnostics.
 
 Mapper declarations that reference an unknown Arcadia concept or feature cause report generation to fail.
 
@@ -295,18 +291,22 @@ The workflow performs the following operations:
 . executes the complete Maven, Tycho, and standalone product build with Java 21;
 . materializes the Linux and Windows products;
 . renames the archives to stable public asset names;
-. runs the IFE scenario from the Linux archive without `DISPLAY`;
-. runs the IFE scenario from the Windows archive on a Windows runner;
+. runs the IFE scenario from the Capella 7.1.0 Linux archive without `DISPLAY`;
+. runs the IFE scenario from the Capella 7.1.0 Windows archive on a Windows runner;
 . verifies input model coverage and the error count, Arcadia references, and Java 21 runtime;
 . uploads diagnostic logs after failures;
 . creates the GitHub Release for tags only and only after every preceding job succeeds.
 
-The complete Java 21 qualification command used by the workflow is:
+The workflow runs both qualification commands with Java 21:
 
 [source,bash]
 ----
 mvn --settings .github/maven-settings.xml \
-  -Pcapella-product,capella-product-it \
+  -Pcapella-product-7.0.1 \
+  clean verify
+
+mvn --settings .github/maven-settings.xml \
+  -Pcapella-product-7.1.0 \
   clean verify
 ----
 
@@ -324,8 +324,10 @@ git push origin v0.1.0
 
 The release publishes these stable assets:
 
-* `capella2sysmlv2-linux-x86_64.tar.gz`;
-* `capella2sysmlv2-windows-x86_64.zip`.
+* `capella2sysmlv2-Capella.7.0.1-linux-x86_64.tar.gz`
+* `capella2sysmlv2-Capella.7.0.1-windows-x86_64.zip`
+* `capella2sysmlv2-Capella.7.1.0-linux-x86_64.tar.gz`
+* `capella2sysmlv2-Capella.7.1.0-windows-x86_64.zip`
 
 The user documentation links to the corresponding `/releases/latest/download/` URLs.
 

@@ -24,7 +24,8 @@ import org.eclipse.emf.common.util.URI;
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.emf.ecore.resource.ResourceSet;
 import org.eclipse.emf.ecore.resource.impl.ResourceImpl;
-import org.obeonetwork.capella.sysmlv2.transformer.arcadia.ArcadiaModelStructureBuilder;
+import org.eclipse.emf.ecore.util.EcoreUtil;
+import org.obeonetwork.capella.sysmlv2.transformer.arcadia.ArcadiaModelStructure;
 import org.obeonetwork.capella.sysmlv2.transformer.mapping.BoundMapper;
 import org.obeonetwork.capella.sysmlv2.transformer.mapping.MapperRegistry;
 import org.obeonetwork.capella.sysmlv2.transformer.transformation.EObjectUtils;
@@ -61,14 +62,14 @@ public final class TransformationEngine {
      *
      * @param capellaRoot
      *            root of the Capella model to transform
-     * @param rootName
-     *            name of the root element
+     * @param modelStructure
+     *            fresh model structure to populate
      * @return the generated model and transformation metadata
      */
-    public TransformationResult transform(EObject capellaRoot, String rootName) {
+    public TransformationResult transform(EObject capellaRoot, ArcadiaModelStructure modelStructure) {
         Objects.requireNonNull(capellaRoot, "capellaRoot must not be null");
 
-        return this.transformAll(EObjectUtils.allContents(capellaRoot), rootName);
+        return this.transformAll(EObjectUtils.allContents(capellaRoot), modelStructure);
     }
 
     /**
@@ -79,19 +80,19 @@ public final class TransformationEngine {
      *
      * @param sources
      *            source elements to transform
-     * @param rootName
-     *            name of the root element
+     * @param modelStructure
+     *            fresh model structure to populate
      * @return the generated model and transformation metadata
      */
-    public TransformationResult transformAll(Collection<? extends EObject> sources, String rootName) {
+    public TransformationResult transformAll(Collection<? extends EObject> sources, ArcadiaModelStructure modelStructure) {
         Objects.requireNonNull(sources, "sources must not be null");
-        Objects.requireNonNull(rootName, "rootName must not be null");
+        Objects.requireNonNull(modelStructure, "modelStructure must not be null");
 
         LOGGER.info("Computing model elements dependencies ...");
-        var modelStructure = new ArcadiaModelStructureBuilder().build(rootName, this.resourceSet);
         var targetResource = new ResourceImpl(URI.createURI("transformation:/generated-" + this.resourceSet.getResources().size() + ".sysml"));
         this.resourceSet.getResources().add(targetResource);
         targetResource.getContents().add(modelStructure.root());
+        var defaultStructureElementCount = EObjectUtils.toStream(EcoreUtil.getAllProperContents(targetResource, false)).count();
         var context = new TransformationContext(modelStructure);
 
         var construction = new Construction(sources, context);
@@ -101,11 +102,13 @@ public final class TransformationEngine {
         construction.completed.forEach(mapper -> mapper.mapFeatures(context));
         LOGGER.info("Done!");
 
-        return new TransformationResult(modelStructure.root(), context.diagnostics().collect(), context.traceability());
+        var generatedElementCount = EObjectUtils.toStream(EcoreUtil.getAllProperContents(targetResource, false)).count();
+        return new TransformationResult(modelStructure.root(), context.diagnostics().collect(), context.traceability(),
+                generatedElementCount, generatedElementCount - defaultStructureElementCount);
     }
 
     private enum State {
-        CONSTRUCTING, READY, SKIPPED, FAILED
+        CONSTRUCTING, READY, SKIPPED
     }
 
     /**
@@ -141,25 +144,31 @@ public final class TransformationEngine {
                 return false;
             }
             var state = states.get(source);
-            if (state == State.FAILED || state == State.SKIPPED) {
+            if (state == State.SKIPPED) {
                 return false;
             }
             if (context.traceability().isExcluded(source)) {
-                return fail(source, "Creation prerequisite is excluded");
+                return skip(source, "Creation prerequisite is excluded");
             }
             if (state == State.READY) {
                 return true;
             }
             if (state == State.CONSTRUCTING) {
                 var cycle = buildCyclePath(source);
-                return fail(source, "Creation dependency cycle: " + cycle + " -> " + EObjectUtils.describe(source));
+                return skip(source, "Creation dependency cycle: " + cycle + " -> " + EObjectUtils.describe(source));
             }
             states.put(source, State.CONSTRUCTING);
             path.add(source);
             try {
-                for (var dependency : mapper.getCreationDependencies()) {
+                List<EObject> dependencies;
+                try {
+                    dependencies = mapper.getCreationDependencies();
+                } catch (RuntimeException exception) {
+                    return skip(source, "Unable to discover creation dependencies: " + exception.getMessage());
+                }
+                for (var dependency : dependencies) {
                     if (!resolve(dependency)) {
-                        return fail(source, "Unable to construct source; unavailable creation prerequisite: " + EObjectUtils.describe(dependency));
+                        return skip(source, "Unable to construct source; unavailable creation prerequisite: " + EObjectUtils.describe(dependency));
                     }
                 }
                 mapper.createAndRegister(context);
@@ -167,14 +176,9 @@ public final class TransformationEngine {
                     states.put(source, State.SKIPPED);
                     return false;
                 }
-                if (!context.traceability().contains(source) || context.traceability().isExcluded(source)) {
-                    return fail(source, "Creation returned no target or excluded the source");
-                }
                 states.put(source, State.READY);
                 completed.add(mapper);
                 return true;
-            } catch (RuntimeException exception) {
-                return fail(source, "Unable to discover dependencies or create target: " + exception.getMessage());
             } finally {
                 path.removeLast();
             }
@@ -187,10 +191,11 @@ public final class TransformationEngine {
                     .collect(Collectors.joining(" -> "));
         }
 
-        private boolean fail(EObject source, String message) {
-            states.put(source, State.FAILED);
-            context.traceability().unregister(source);
-            context.diagnostics().addError(source, message);
+        private boolean skip(EObject source, String message) {
+            if (states.put(source, State.SKIPPED) != State.SKIPPED) {
+                context.traceability().skip(source);
+                context.diagnostics().addWarning(source, message);
+            }
             return false;
         }
     }

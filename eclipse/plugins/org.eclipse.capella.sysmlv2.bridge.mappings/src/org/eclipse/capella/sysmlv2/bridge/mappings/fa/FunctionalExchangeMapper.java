@@ -12,6 +12,12 @@
  *******************************************************************************/
 package org.eclipse.capella.sysmlv2.bridge.mappings.fa;
 
+import static org.eclipse.capella.model.transverse.services.CommonQueryService.ARCADIA_PREFIX;
+import static org.eclipse.capella.model.transverse.services.CommonQueryService.ARCADIA_REALIZATION;
+import static org.eclipse.capella.model.transverse.services.CommonQueryService.ARCADIA_REALIZED;
+import static org.eclipse.capella.model.transverse.services.CommonQueryService.ARCADIA_REALIZING;
+import static org.eclipse.capella.model.transverse.services.CommonQueryService.PATH_SEPARATOR;
+
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -19,9 +25,10 @@ import java.util.stream.Stream;
 
 import org.eclipse.capella.model.transverse.services.CommonCreationService;
 import org.eclipse.capella.model.transverse.services.CommonUpdateService;
+import org.eclipse.capella.sysmlv2.bridge.mappings.ArcadiaNames;
 import org.eclipse.capella.sysmlv2.bridge.mappings.FeatureMappingCatalog;
-import org.eclipse.capella.sysmlv2.bridge.mappings.MapperConstants;
 import org.eclipse.capella.sysmlv2.bridge.mappings.MapperUtils;
+import org.eclipse.capella.sysmlv2.bridge.mappings.SysmlNames;
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.syson.sysml.ActionUsage;
 import org.eclipse.syson.sysml.Feature;
@@ -32,6 +39,8 @@ import org.obeonetwork.capella.sysmlv2.transformer.mapping.ElementMapper;
 import org.obeonetwork.capella.sysmlv2.transformer.mapping.FeatureMapping;
 import org.obeonetwork.capella.sysmlv2.transformer.transformation.EObjectUtils;
 import org.obeonetwork.capella.sysmlv2.transformer.transformation.TransformationContext;
+import org.polarsys.capella.common.data.activity.ActivityPackage;
+import org.polarsys.capella.core.data.fa.FaPackage;
 import org.polarsys.capella.core.data.fa.FunctionInputPort;
 import org.polarsys.capella.core.data.fa.FunctionOutputPort;
 import org.polarsys.capella.core.data.fa.FunctionPort;
@@ -49,7 +58,7 @@ public final class FunctionalExchangeMapper extends ElementMapper<FunctionalExch
     private static final CommonUpdateService UPDATE_SERVICE = new CommonUpdateService();
 
     public FunctionalExchangeMapper() {
-        super(FunctionalExchange.class, MapperConstants.ARCADIA_FUNCTIONAL_EXCHANGE);
+        super(FunctionalExchange.class, ArcadiaNames.FUNCTIONAL_EXCHANGE);
     }
 
     @Override
@@ -76,12 +85,7 @@ public final class FunctionalExchangeMapper extends ElementMapper<FunctionalExch
         var from = mappedEndpoint(endpoints.getFirst(), context);
         var to = mappedEndpoint(endpoints.getLast(), context);
 
-        var target = CREATION_SERVICE.createFunctionalExchange(from, to);
-
-        if (target == null) {
-            context.diagnostics().addError(source, "Unable to create functional exchange");
-        }
-        return target;
+        return CREATION_SERVICE.createFunctionalExchange(from, to);
     }
 
     private static Feature mappedEndpoint(EObject source, TransformationContext context) {
@@ -94,15 +98,16 @@ public final class FunctionalExchangeMapper extends ElementMapper<FunctionalExch
     @Override
     public List<FeatureMapping<FunctionalExchange>> getFeatureMappings() {
         List<FeatureMapping<FunctionalExchange>> endpoints = List.of(
-                new DocumentingMapping<>(MapperConstants.CAPELLA_SOURCE, MapperConstants.SYSML_FLOW_USAGE_SOURCE),
-                new DocumentingMapping<>(MapperConstants.CAPELLA_SOURCE_FUNCTION_OUTPUT_PORT, MapperConstants.SYSML_FLOW_USAGE_SOURCE),
-                new DocumentingMapping<>(MapperConstants.CAPELLA_TARGET, MapperConstants.SYSML_FLOW_USAGE_TARGET),
-                new DocumentingMapping<>(MapperConstants.CAPELLA_TARGET_FUNCTION_INPUT_PORT, MapperConstants.SYSML_FLOW_USAGE_TARGET),
-                new FeatureMapping<>(MapperConstants.CAPELLA_OUT_FUNCTIONAL_EXCHANGE_REALIZATIONS, MapperConstants.ARCADIA_ELEMENT_REALIZES,
+                new DocumentingMapping<>(ActivityPackage.Literals.ACTIVITY_EDGE__SOURCE, SysmlNames.FLOW_USAGE_SOURCE),
+                new DocumentingMapping<>(FaPackage.Literals.FUNCTIONAL_EXCHANGE__SOURCE_FUNCTION_OUTPUT_PORT, SysmlNames.FLOW_USAGE_SOURCE),
+                new DocumentingMapping<>(ActivityPackage.Literals.ACTIVITY_EDGE__TARGET, SysmlNames.FLOW_USAGE_TARGET),
+                new DocumentingMapping<>(FaPackage.Literals.FUNCTIONAL_EXCHANGE__TARGET_FUNCTION_INPUT_PORT, SysmlNames.FLOW_USAGE_TARGET),
+                new FeatureMapping<>(FaPackage.Literals.FUNCTIONAL_EXCHANGE__OWNED_FUNCTIONAL_EXCHANGE_REALIZATIONS,
+                        ARCADIA_PREFIX + ARCADIA_REALIZATION + PATH_SEPARATOR + ARCADIA_REALIZED, ARCADIA_PREFIX + ARCADIA_REALIZATION,
                         (source, context) -> MapperUtils.mapRealizationLinks(source.getOwnedFunctionalExchangeRealizations(), context.traceability())),
-                new FeatureMapping<>(MapperConstants.CAPELLA_IN_FUNCTIONAL_EXCHANGE_REALIZATIONS, MapperConstants.ARCADIA_ELEMENT_IS_REALIZED_BY,
-                        (source, context) -> MapperUtils.mapRealizationLinks(source.getOwnedFunctionalExchangeRealizations(), context.traceability())),
-                new FeatureMapping<>(MapperConstants.CAPELLA_EXCHANGED_ITEMS, MapperConstants.SYSML_FLOWUSAGE_PAYLOAD, this::mapExchangedItems));
+                new DocumentingMapping<>(FaPackage.Literals.FUNCTIONAL_EXCHANGE__OUTGOING_FUNCTIONAL_EXCHANGE_REALIZATIONS, ARCADIA_PREFIX + ARCADIA_REALIZATION + PATH_SEPARATOR + ARCADIA_REALIZED),
+                new DocumentingMapping<>(FaPackage.Literals.FUNCTIONAL_EXCHANGE__INCOMING_FUNCTIONAL_EXCHANGE_REALIZATIONS, ARCADIA_PREFIX + ARCADIA_REALIZATION + PATH_SEPARATOR + ARCADIA_REALIZING),
+                new FeatureMapping<>(FaPackage.Literals.FUNCTIONAL_EXCHANGE__EXCHANGED_ITEMS, SysmlNames.FLOW_USAGE_PAYLOAD, this::mapExchangedItems));
         List<FeatureMapping<FunctionalExchange>> arcadiaElementMappings = FeatureMappingCatalog.getArcadiaElementMappings();
         return Stream.concat(arcadiaElementMappings.stream(), endpoints.stream()).toList();
     }
@@ -124,6 +129,6 @@ public final class FunctionalExchangeMapper extends ElementMapper<FunctionalExch
                         }))
                 .filter(java.util.Objects::nonNull)
                 .toList();
-        UPDATE_SERVICE.setFunctionalExchangePayload(MapperUtils.require(context.traceability(), source, FlowUsage.class), items);
+        UPDATE_SERVICE.updatePayload(MapperUtils.require(context.traceability(), source, FlowUsage.class), ArcadiaNames.FUNCTIONAL_EXCHANGE + "::payload", items);
     }
 }
