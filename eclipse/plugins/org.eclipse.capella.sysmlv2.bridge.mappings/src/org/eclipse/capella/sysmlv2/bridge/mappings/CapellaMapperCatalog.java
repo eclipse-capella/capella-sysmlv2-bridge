@@ -21,6 +21,7 @@ import org.eclipse.capella.sysmlv2.bridge.mappings.ctx.CapabilityMapper;
 import org.eclipse.capella.sysmlv2.bridge.mappings.ctx.MissionMapper;
 import org.eclipse.capella.sysmlv2.bridge.mappings.ctx.SystemComponentMapper;
 import org.eclipse.capella.sysmlv2.bridge.mappings.ctx.SystemFunctionMapper;
+import org.eclipse.capella.sysmlv2.bridge.mappings.fa.ComponentExchangeFunctionalExchangeAllocationMapper;
 import org.eclipse.capella.sysmlv2.bridge.mappings.fa.ComponentExchangeMapper;
 import org.eclipse.capella.sysmlv2.bridge.mappings.fa.ComponentPortMapper;
 import org.eclipse.capella.sysmlv2.bridge.mappings.fa.FunctionInputPortMapper;
@@ -87,7 +88,7 @@ public final class CapellaMapperCatalog {
                 new PhysicalComponentMapper(), new OperationalActivityMapper(), new SystemFunctionMapper(),
                 new LogicalFunctionMapper(), new PhysicalFunctionMapper(), new FunctionInputPortMapper(),
                 new FunctionOutputPortMapper(), new ComponentPortMapper(), new FunctionalExchangeMapper(),
-                new ExchangeItemMapper(), new ComponentExchangeMapper(), new CapabilityMapper(), new OperationalCapabilityMapper(),
+                new ExchangeItemMapper(), new ComponentExchangeMapper(), new ComponentExchangeFunctionalExchangeAllocationMapper(), new CapabilityMapper(), new OperationalCapabilityMapper(),
                 new CapabilityRealizationMapper(), new FunctionalChainMapper(), new MissionMapper());
     }
 

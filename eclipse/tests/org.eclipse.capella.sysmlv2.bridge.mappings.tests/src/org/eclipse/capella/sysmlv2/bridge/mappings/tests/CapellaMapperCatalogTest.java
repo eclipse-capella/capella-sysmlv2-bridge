@@ -13,7 +13,6 @@
 package org.eclipse.capella.sysmlv2.bridge.mappings.tests;
 
 import static org.eclipse.capella.model.transverse.services.CommonQueryService.ARCADIA_PREFIX;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -27,12 +26,12 @@ import org.eclipse.capella.sysmlv2.bridge.application.CapellaForSysonResourceSet
 import org.eclipse.capella.sysmlv2.bridge.mappings.ArcadiaNames;
 import org.eclipse.capella.sysmlv2.bridge.mappings.CapellaMapperCatalog;
 import org.eclipse.capella.sysmlv2.bridge.mappings.SysmlNames;
+import org.eclipse.capella.sysmlv2.bridge.mappings.fa.ComponentExchangeFunctionalExchangeAllocationMapper;
 import org.eclipse.capella.sysmlv2.bridge.mappings.fa.ComponentExchangeMapper;
 import org.eclipse.capella.sysmlv2.bridge.mappings.fa.FunctionalExchangeMapper;
 import org.junit.jupiter.api.Test;
 import org.obeonetwork.capella.sysmlv2.transformer.arcadia.ArcadiaElementKind;
 import org.obeonetwork.capella.sysmlv2.transformer.arcadia.ArcadiaLibraryInventory;
-import org.obeonetwork.capella.sysmlv2.transformer.mapping.ElementMapper;
 import org.obeonetwork.capella.sysmlv2.transformer.reporting.AlignmentStatus;
 import org.obeonetwork.capella.sysmlv2.transformer.reporting.TransformationCoverageAnalyzer;
 import org.polarsys.capella.common.data.activity.ActivityPackage;
@@ -68,7 +67,7 @@ class CapellaMapperCatalogTest {
 
     @Test
     void catalogRegistersOnlyImplementedMappers() {
-        assertEquals(19, CapellaMapperCatalog.createMappers().size());
+        assertEquals(20, CapellaMapperCatalog.createMappers().size());
     }
 
     @Test
@@ -111,13 +110,14 @@ class CapellaMapperCatalogTest {
         assertEquals(1, alignments.size());
         assertEquals(AlignmentStatus.CONFIRMED, alignments.getFirst().status());
         assertEquals(ArcadiaNames.COMPONENT_EXCHANGE, alignments.getFirst().target());
-        assertFalse(alignments.getFirst().featureAlignments().stream()
-                .anyMatch(feature -> feature.sourceFeature().equals(ownedAllocations)));
+        assertTrue(alignments.getFirst().featureAlignments().stream()
+                .anyMatch(feature -> feature.sourceFeature().equals(ownedAllocations) && feature.target().equals(SysmlNames.OWNED_RELATIONSHIP)));
 
         var report = TransformationCoverageAnalyzer.analyze(List.of(FaPackage.eINSTANCE),
-                List.of(new ComponentExchangeMapper()), List.of(), CapellaMapperCatalog.getAlignmentCatalog().stream()
+                List.of(new ComponentExchangeMapper(), new ComponentExchangeFunctionalExchangeAllocationMapper()), List.of(), CapellaMapperCatalog.getAlignmentCatalog().stream()
                         .filter(value -> value.sourceType() == FaPackage.Literals.COMPONENT_EXCHANGE
-                                || value.sourceType() == FaPackage.Literals.COMPONENT_EXCHANGE_FUNCTIONAL_EXCHANGE_ALLOCATION).toList(),
+                                || value.sourceType() == FaPackage.Literals.COMPONENT_EXCHANGE_FUNCTIONAL_EXCHANGE_ALLOCATION)
+                        .toList(),
                 ModellingcorePackage.Literals.ABSTRACT_TRACE);
         var coverage = report.metaclassCoverages().stream()
                 .filter(value -> value.metaclass() == FaPackage.Literals.COMPONENT_EXCHANGE).findFirst().orElseThrow();
@@ -127,10 +127,10 @@ class CapellaMapperCatalogTest {
                 FaPackage.Literals.COMPONENT_EXCHANGE__SOURCE_PORT.getName(),
                 FaPackage.Literals.COMPONENT_EXCHANGE__TARGET_PORT.getName(),
                 ModellingcorePackage.Literals.ABSTRACT_INFORMATION_FLOW__CONVOYED_INFORMATIONS.getName())));
-        assertFalse(coverage.featureTargets().containsKey(ownedAllocations));
+        assertTrue(coverage.featureTargets().containsKey(ownedAllocations));
         assertTrue(report.alignments().stream().anyMatch(value -> value.sourceType() == FaPackage.Literals.COMPONENT_EXCHANGE_FUNCTIONAL_EXCHANGE_ALLOCATION
-                && value.status() == AlignmentStatus.NOT_IMPLEMENTED));
-        assertFalse(report.implementedTypes().contains(FaPackage.Literals.COMPONENT_EXCHANGE_FUNCTIONAL_EXCHANGE_ALLOCATION));
+                && value.status() == AlignmentStatus.CONFIRMED));
+        assertTrue(report.implementedTypes().contains(FaPackage.Literals.COMPONENT_EXCHANGE_FUNCTIONAL_EXCHANGE_ALLOCATION));
         for (var feature : List.of(
                 FaPackage.Literals.COMPONENT_EXCHANGE__KIND.getName(),
                 FaPackage.Literals.COMPONENT_EXCHANGE__CATEGORIES.getName())) {
@@ -138,6 +138,24 @@ class CapellaMapperCatalogTest {
             assertFalse(coverage.featureTargets().containsKey(feature), feature);
             assertFalse(coverage.ignoredFeatures().contains(feature), feature);
         }
+    }
+
+    @Test
+    void exchangeAllocationAlignmentIncludesBothEndpointDirections() {
+        var alignment = CapellaMapperCatalog.getAlignmentCatalog().stream()
+                .filter(value -> value.sourceType() == FaPackage.Literals.COMPONENT_EXCHANGE_FUNCTIONAL_EXCHANGE_ALLOCATION)
+                .findFirst().orElseThrow();
+        assertEquals(ArcadiaNames.EXCHANGE_ALLOCATION, alignment.target());
+        assertEquals(AlignmentStatus.CONFIRMED, alignment.status());
+        var endpoints = java.util.Map.of(
+                ModellingcorePackage.Literals.ABSTRACT_TRACE__SOURCE_ELEMENT, ArcadiaNames.EXCHANGE_ALLOCATION_COMPONENT_EXCHANGE,
+                ModellingcorePackage.Literals.ABSTRACT_TRACE__TARGET_ELEMENT, ArcadiaNames.EXCHANGE_ALLOCATION_FUNCTIONAL_EXCHANGE,
+                FaPackage.Literals.COMPONENT_EXCHANGE_FUNCTIONAL_EXCHANGE_ALLOCATION__ALLOCATING_COMPONENT_EXCHANGE,
+                ArcadiaNames.EXCHANGE_ALLOCATION_COMPONENT_EXCHANGE,
+                FaPackage.Literals.COMPONENT_EXCHANGE_FUNCTIONAL_EXCHANGE_ALLOCATION__ALLOCATED_FUNCTIONAL_EXCHANGE,
+                ArcadiaNames.EXCHANGE_ALLOCATION_FUNCTIONAL_EXCHANGE);
+        endpoints.forEach((source, target) -> assertTrue(alignment.featureAlignments().stream()
+                .anyMatch(feature -> feature.sourceFeature().equals(source.getName()) && feature.target().equals(target))));
     }
 
     @Test

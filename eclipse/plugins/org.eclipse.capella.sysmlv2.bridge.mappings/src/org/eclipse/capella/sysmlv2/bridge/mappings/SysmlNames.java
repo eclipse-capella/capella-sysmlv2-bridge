@@ -28,6 +28,8 @@ public final class SysmlNames {
 
     public static final String ITEM_USAGE = "SysML::ItemUsage";
 
+    public static final String OWNED_RELATIONSHIP = "SysML::Element::ownedRelationship";
+
     public static final String FEATURE_VALUE = "SysML::Feature::value";
 
     public static final String FLOW_USAGE_PAYLOAD = "SysML::FlowUsage::payload";
