@@ -60,18 +60,20 @@ import org.polarsys.capella.core.data.interaction.InteractionPackage;
 import org.polarsys.capella.core.data.la.LaPackage;
 import org.polarsys.capella.core.data.oa.OaPackage;
 import org.polarsys.capella.core.data.pa.PaPackage;
+import org.polarsys.capella.core.data.pa.deployment.DeploymentPackage;
+import org.polarsys.capella.core.data.sharedmodel.SharedmodelPackage;
 
 class RealizationCoverageTest {
-    private static final String REALIZES = "Arcadia::ArcadiaElement::realizes";
+    private static final String REALIZED = "Arcadia::Realization::realized";
 
-    private static final String IS_REALIZED_BY = "Arcadia::ArcadiaElement::isRealizedBy";
+    private static final String REALIZING = "Arcadia::Realization::realizing";
 
     @Test
     void catalogAndReportsIncludeDeclaredRealizationFeatures() throws IOException {
         var output = Path.of("target", "realization-coverage-reports");
         var report = TransformationCoverageAnalyzer.analyze(List.of(CapellacommonPackage.eINSTANCE, CapellacorePackage.eINSTANCE, CapellamodellerPackage.eINSTANCE, LibrariesPackage.eINSTANCE,
                 CsPackage.eINSTANCE, CtxPackage.eINSTANCE, EpbsPackage.eINSTANCE, FaPackage.eINSTANCE,
-                InformationPackage.eINSTANCE, InteractionPackage.eINSTANCE, LaPackage.eINSTANCE, OaPackage.eINSTANCE, PaPackage.eINSTANCE),
+                InformationPackage.eINSTANCE, InteractionPackage.eINSTANCE, LaPackage.eINSTANCE, OaPackage.eINSTANCE, PaPackage.eINSTANCE, DeploymentPackage.eINSTANCE, SharedmodelPackage.eINSTANCE),
                 CapellaMapperCatalog.createMappers(), List.of(), CapellaMapperCatalog.getAlignmentCatalog(), ModellingcorePackage.Literals.ABSTRACT_TRACE);
         var capabilityRealizationFeatures = List.of("ownedAbstractCapabilityRealizations", "outgoingCapabilityAllocation", "incomingCapabilityAllocation");
         var expected = Map.ofEntries(
@@ -97,10 +99,10 @@ class RealizationCoverageTest {
                 Map.of(), new RunMetadata("Realizations", java.time.Instant.EPOCH, "unused", java.util.Optional.empty()), output);
         var markdown = Files.readString(output.resolve(TransformationCoverageWriter.META_FILE_NAME));
         var featureMappedTypes = Set.of(FaPackage.Literals.COMPONENT_FUNCTIONAL_ALLOCATION,
-                FaPackage.Literals.COMPONENT_EXCHANGE_FUNCTIONAL_EXCHANGE_ALLOCATION,
                 FaPackage.Literals.FUNCTIONAL_CHAIN_INVOLVEMENT_LINK,
                 InteractionPackage.Literals.FUNCTIONAL_CHAIN_ABSTRACT_CAPABILITY_INVOLVEMENT,
                 InteractionPackage.Literals.ABSTRACT_FUNCTION_ABSTRACT_CAPABILITY_INVOLVEMENT,
+                CtxPackage.Literals.CAPABILITY_EXPLOITATION, CtxPackage.Literals.MISSION_INVOLVEMENT,
                 CtxPackage.Literals.CAPABILITY_INVOLVEMENT, OaPackage.Literals.ENTITY_OPERATIONAL_CAPABILITY_INVOLVEMENT,
                 CapellacommonPackage.Literals.CAPABILITY_REALIZATION_INVOLVEMENT,
                 FaPackage.Literals.FUNCTION_REALIZATION, FaPackage.Literals.FUNCTIONAL_CHAIN_REALIZATION,
@@ -114,15 +116,16 @@ class RealizationCoverageTest {
         assertTrue(implementedTypes.containsAll(featureMappedTypes));
         assertTrue(implementedTypes.containsAll(inheritedTypes.keySet()));
         assertTrue(implementedTypes.contains(FaPackage.Literals.FUNCTIONAL_CHAIN));
+        assertTrue(implementedTypes.contains(FaPackage.Literals.COMPONENT_EXCHANGE_FUNCTIONAL_EXCHANGE_ALLOCATION));
         assertEquals(CapellaMapperCatalog.createMappers().size() + featureMappedTypes.size() + inheritedTypes.size(), implementedTypes.size());
         assertTrue(markdown.contains("| Implemented classes |"));
-        var functionRealizationEntry = "::FunctionRealization\n\nTarget: " + REALIZES;
+        var functionRealizationEntry = "::FunctionRealization\n\nTarget: " + REALIZED;
         assertTrue(markdown.contains(functionRealizationEntry));
         assertFalse(markdown.contains(functionRealizationEntry + "\n\n| Source feature |"));
-        assertTrue(markdown.contains("::AbstractCapabilityRealization\n\nTarget: " + IS_REALIZED_BY + ", " + REALIZES));
+        assertTrue(markdown.contains("::AbstractCapabilityRealization\n\nTarget: " + REALIZED + ", " + REALIZING));
         assertFalse(markdown.contains("Mapped through feature"));
-        assertTrue(markdown.contains("ownedFunctionRealizations | " + REALIZES));
-        assertTrue(markdown.contains("ownedFunctionalChainRealizations | " + REALIZES));
+        assertTrue(markdown.contains("ownedFunctionRealizations | " + REALIZED));
+        assertTrue(markdown.contains("ownedFunctionalChainRealizations | " + REALIZED));
         assertTrue(markdown.contains("| ownedFunctionalChainInvolvements | Arcadia::FunctionalChain::involvedFunctionalExchanges | mapped |"));
         assertTrue(markdown.contains("::FunctionalChainInvolvementLink\n\nTarget: Arcadia::FunctionalChain::involvedFunctionalExchanges"));
         assertTrue(markdown.contains("| ownedFunctionalChainAbstractCapabilityInvolvements | Arcadia::Capability::involvedFunctionalChains | mapped |"));
@@ -149,9 +152,9 @@ class RealizationCoverageTest {
                 continue;
             }
             for (var feature : features) {
-                var target = REALIZES;
+                var target = REALIZED;
                 if (feature.startsWith("in") || feature.startsWith("realizing")) {
-                    target = IS_REALIZED_BY;
+                    target = REALIZING;
                 }
                 assertEquals(target, coverage.featureTargets().get(feature), coverage.metaclass().getName() + "." + feature);
                 assertEquals(!coverage.metaclass().getEStructuralFeature(feature).isDerived(),
@@ -240,13 +243,13 @@ class RealizationCoverageTest {
             CapellaMapperCatalog.createMappers().stream()
                     .filter(mapper -> mapper.getSourceClass().isInstance(endpoint))
                     .forEach(mapper -> mapper.getFeatureMappings().stream()
-                            .filter(mapping -> List.of(REALIZES, IS_REALIZED_BY).contains(mapping.getSysmlFeature()))
+                            .filter(mapping -> List.of(REALIZED, REALIZING).contains(mapping.getSysmlFeature()))
                             .forEach(mapping -> ((org.obeonetwork.capella.sysmlv2.transformer.mapping.FeatureMapping<EObject>) mapping).transform(endpoint, context)));
         }
         var query = new CommonQueryService();
         assertEquals(List.of(mappedTarget),
-                query.getFeatureReferenceValue(mappedSource, "realizes"), sourceType.getName());
+                query.getRealized(mappedSource), sourceType.getName());
         assertEquals(List.of(mappedSource),
-                query.getFeatureReferenceValue(mappedTarget, "isRealizedBy"), targetType.getName());
+                query.getRealizing(mappedTarget), targetType.getName());
     }
 }

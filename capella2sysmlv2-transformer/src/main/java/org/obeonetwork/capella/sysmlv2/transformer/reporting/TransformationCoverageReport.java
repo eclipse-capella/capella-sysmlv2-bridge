@@ -58,7 +58,7 @@ public record TransformationCoverageReport(List<MetaclassCoverage> metaclassCove
                 && (alignment.directOwnerType() == null || alignment.directOwnerType().isInstance(source.eContainer())));
     }
 
-    /** Returns the concrete Arcadia concepts declared as mapper targets. */
+    /** Returns the concrete Arcadia concepts declared as element mapper targets or created by feature mappings. */
     public Set<String> declaredLibraryClasses() {
         return this.arcadiaConcepts.stream()
                 .filter(ArcadiaElementCoverage::used)

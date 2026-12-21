@@ -14,6 +14,7 @@ package org.obeonetwork.capella.sysmlv2.transformer;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
+import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 
 import java.util.Arrays;
 import java.util.List;
@@ -25,6 +26,8 @@ import org.eclipse.emf.ecore.EPackage;
 import org.eclipse.emf.ecore.EStructuralFeature;
 import org.eclipse.emf.ecore.EcoreFactory;
 import org.eclipse.emf.ecore.EcorePackage;
+import org.eclipse.syson.sysml.LibraryPackage;
+import org.eclipse.syson.sysml.SysmlFactory;
 import org.junit.jupiter.api.Test;
 import org.obeonetwork.capella.sysmlv2.transformer.mapping.ElementMapper;
 import org.obeonetwork.capella.sysmlv2.transformer.mapping.FeatureMapping;
@@ -151,6 +154,69 @@ class TransformationCoverageAnalyzerTest {
                 .withMessageContaining("both mapped and ignored");
     }
 
+    @Test
+    void countsConceptCreatedByFeatureMappingWithoutTransformingAnySource() {
+        var ePackage = TestMetamodels.logicalArchitecture();
+        var mapping = new FeatureMapping<TestMetamodels.LogicalComponent>(componentName(ePackage),
+                "Arcadia::Realization::realized", "Arcadia::Realization", (source, context) -> {
+                    throw new AssertionError("Coverage analysis must not execute transformations");
+                });
+        var mapper = new TestMapper<>(TestMetamodels.LogicalComponent.class, List.of(mapping));
+
+        var report = TransformationCoverageAnalyzer.analyze(List.of(ePackage), List.of(mapper),
+                List.of(realizationLibrary()), List.of(), null);
+
+        assertThat(report.arcadiaConcepts()).singleElement().satisfies(coverage -> {
+            assertThat(coverage.element().qualifiedName()).isEqualTo("Arcadia::Realization");
+            assertThat(coverage.used()).isTrue();
+        });
+        assertThat(report.declaredLibraryClasses()).containsExactly("Arcadia::Realization");
+    }
+
+    @Test
+    void referencingConceptFeatureDoesNotDeclareConceptImplemented() {
+        var ePackage = TestMetamodels.logicalArchitecture();
+        var mapping = new FeatureMapping<TestMetamodels.LogicalComponent>(componentName(ePackage),
+                "Arcadia::Realization::realized", (source, context) -> {
+                });
+        var mapper = new TestMapper<>(TestMetamodels.LogicalComponent.class, List.of(mapping));
+
+        var report = TransformationCoverageAnalyzer.analyze(List.of(ePackage), List.of(mapper),
+                List.of(realizationLibrary()), List.of(), null);
+
+        assertThat(report.arcadiaConcepts()).singleElement().satisfies(coverage -> assertThat(coverage.used()).isFalse());
+        assertThat(report.declaredLibraryClasses()).isEmpty();
+    }
+
+    @Test
+    void rejectsCreatedConceptAbsentFromLibrary() {
+        var ePackage = TestMetamodels.logicalArchitecture();
+        var mapping = new FeatureMapping<TestMetamodels.LogicalComponent>(componentName(ePackage),
+                "Arcadia::Realization::realized", "Arcadia::Unknown", (source, context) -> {
+                });
+        var mapper = new TestMapper<>(TestMetamodels.LogicalComponent.class, List.of(mapping));
+
+        assertThatIllegalStateException().isThrownBy(() -> TransformationCoverageAnalyzer.analyze(
+                List.of(ePackage), List.of(mapper), List.of(realizationLibrary()), List.of(), null))
+                .withMessageContaining("Unresolved declared Arcadia concept references: [Arcadia::Unknown]");
+    }
+
+    private static LibraryPackage realizationLibrary() {
+        var library = SysmlFactory.eINSTANCE.createLibraryPackage();
+        library.setDeclaredName("Arcadia");
+        var realization = SysmlFactory.eINSTANCE.createAllocationDefinition();
+        realization.setDeclaredName("Realization");
+        var conceptMembership = SysmlFactory.eINSTANCE.createOwningMembership();
+        conceptMembership.getOwnedRelatedElement().add(realization);
+        library.getOwnedRelationship().add(conceptMembership);
+        var realized = SysmlFactory.eINSTANCE.createReferenceUsage();
+        realized.setDeclaredName("realized");
+        var featureMembership = SysmlFactory.eINSTANCE.createFeatureMembership();
+        featureMembership.getOwnedRelatedElement().add(realized);
+        realization.getOwnedRelationship().add(featureMembership);
+        return library;
+    }
+
     private static EStructuralFeature componentName(EPackage ePackage) {
         return ((EClass) ePackage.getEClassifier("LogicalComponent")).getEStructuralFeature("name");
     }
@@ -185,6 +251,12 @@ class TransformationCoverageAnalyzerTest {
             this.mappings = Arrays.stream(mappedFeatures)
                     .map(this::mapping)
                     .toList();
+        }
+
+        private TestMapper(Class<T> sourceClass, List<FeatureMapping<T>> mappings) {
+            super(sourceClass, "SysML::Element");
+            this.ignoredFeatures = Set.of();
+            this.mappings = mappings;
         }
 
         private FeatureMapping<T> mapping(EStructuralFeature feature) {
