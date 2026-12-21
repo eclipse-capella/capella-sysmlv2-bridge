@@ -19,6 +19,6 @@ Require-Bundle: org.eclipse.emf.ecore,
  junit-jupiter-api,
  junit-jupiter-params
 Automatic-Module-Name: org.eclipse.capella.sysmlv2.bridge.mappings.tests
-Bundle-ClassPath: target/dependency/slf4j-api-2.0.18.jar,
+Bundle-ClassPath: target/dependency/slf4j-api-2.0.20.jar,
  .
  
