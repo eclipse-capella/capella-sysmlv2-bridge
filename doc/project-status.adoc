@@ -33,10 +33,10 @@ Build and contribution instructions are maintained in link:developer-guide.adoc[
 |7.1.0 and 7.0.1 release targets. Maven also defines a 6.1.0 build profile.
 
 |SysON and Sirius Web
-|2026.11.2
+|2026.11.5
 
 |Capella for SysON services and Arcadia SysML v2 library
-|2026.11.3. The library is packaged as `arcadia/library/arcadia.json` in the `capella-application-configuration` JAR.
+|2026.11.7. The library is packaged as `arcadia/library/arcadia.json` in the `capella-application-configuration` JAR.
 
 |Maven
 |3.9 or later
@@ -242,7 +242,7 @@ A physically UI-free distribution would require repackaging Capella semantic cla
 
 === Official Textual Export
 
-The project must identify and integrate the official SysON 2026.11.2 textual export API behind a small service boundary.
+The project must identify and integrate the official SysON 2026.11.5 textual export API behind a small service boundary.
 
 The implementation must not introduce a local serializer or depend on the SysML v2 Reference Implementation.
 

@@ -160,15 +160,10 @@ class FunctionalExchangeMapperTest {
     }
 
     @Test
-    void delegatesOperationalSelfInteractionToServiceAndRejectsOutOfScopeActivity() {
+    void rejectsOperationalSelfInteractionAndOutOfScopeActivity() {
         var self = functionalExchange(Perspective.OPERATIONAL, false);
         self.exchange().setTarget(self.source());
-        var result = transform(self.inputs(), CapellaMapperCatalog.createMappers());
-        var target = flow(result, self.exchange());
-        var activity = result.traceability().lookupTarget(self.source()).orElseThrow();
-        assertSame(activity, QUERY.getFunctionalExchangeSourceFunction(target));
-        assertSame(activity, QUERY.getFunctionalExchangeTargetFunction(target));
-        assertTrue(result.diagnostics().isEmpty(), result.diagnostics().toString());
+        assertRejected(self, transform(self.inputs(), CapellaMapperCatalog.createMappers()));
 
         var missing = functionalExchange(Perspective.OPERATIONAL, false);
         var inputs = missing.inputs().stream().filter(source -> source != missing.target()).toList();
