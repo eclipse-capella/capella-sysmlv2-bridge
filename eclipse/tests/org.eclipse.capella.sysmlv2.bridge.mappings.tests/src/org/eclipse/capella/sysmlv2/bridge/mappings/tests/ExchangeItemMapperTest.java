@@ -54,10 +54,10 @@ class ExchangeItemMapperTest {
         var result = transform(architecture);
         var source = assertInstanceOf(ItemUsage.class, result.traceability().lookupTarget(realizing).orElseThrow());
         var target = assertInstanceOf(ItemUsage.class, result.traceability().lookupTarget(realized).orElseThrow());
-        assertTrue(QUERY.getFeatureReferenceValue(source, "realizes").isEmpty());
-        assertTrue(QUERY.getFeatureReferenceValue(target, "isRealizedBy").isEmpty());
-        assertTrue(QUERY.getFeatureReferenceValue(target, "realizes").isEmpty());
-        assertTrue(QUERY.getFeatureReferenceValue(source, "isRealizedBy").isEmpty());
+        assertTrue(QUERY.getRealized(source).isEmpty());
+        assertTrue(QUERY.getRealizing(target).isEmpty());
+        assertTrue(QUERY.getRealized(target).isEmpty());
+        assertTrue(QUERY.getRealizing(source).isEmpty());
         assertTrue(result.diagnostics().isEmpty(), result.diagnostics().toString());
     }
 

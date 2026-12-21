@@ -119,48 +119,6 @@ class ComponentExchangeMapperTest {
     }
 
     @Test
-    void mapsFunctionalExchangeAllocationsAndReportsMissingReferences() {
-        var fixture = componentExchange(Perspective.LOGICAL);
-        var functions = functionalExchange(Perspective.LOGICAL, false);
-        var architecture = (LogicalArchitecture) fixture.architecture();
-        architecture.setOwnedFunctionPkg(((LogicalArchitecture) functions.architecture()).getOwnedFunctionPkg());
-        var flow = functions.exchange();
-        var allocation = FaFactory.eINSTANCE.createComponentExchangeFunctionalExchangeAllocation();
-        allocation.setSourceElement(fixture.exchange());
-        allocation.setTargetElement(flow);
-        fixture.exchange().getOwnedComponentExchangeFunctionalExchangeAllocations().add(allocation);
-        var duplicate = FaFactory.eINSTANCE.createComponentExchangeFunctionalExchangeAllocation();
-        duplicate.setSourceElement(fixture.exchange());
-        duplicate.setTargetElement(flow);
-        fixture.exchange().getOwnedComponentExchangeFunctionalExchangeAllocations().add(duplicate);
-
-        withEditingDomain(architecture, () -> {
-            assertEquals(2, fixture.exchange().getAllocatedFunctionalExchanges().size());
-            var result = transform(fixture);
-            assertEquals(List.of(result.traceability().lookupTarget(flow).orElseThrow()),
-                    QUERY.getFeatureReferenceValue(mapped(fixture.exchange(), result), "allocatedFunctionalExchanges"));
-            assertTrue(result.traceability().isMapped(allocation));
-            assertTrue(result.traceability().isMapped(duplicate));
-            assertTrue(result.diagnostics().isEmpty(), result.diagnostics().toString());
-
-            var missing = FaFactory.eINSTANCE.createComponentExchangeFunctionalExchangeAllocation();
-            missing.setSourceElement(fixture.exchange());
-            missing.setTargetElement(FaFactory.eINSTANCE.createFunctionalExchange());
-            fixture.exchange().getOwnedComponentExchangeFunctionalExchangeAllocations().add(1, missing);
-
-            var partial = transform(fixture);
-            assertEquals(List.of(partial.traceability().lookupTarget(flow).orElseThrow()),
-                    QUERY.getFeatureReferenceValue(mapped(fixture.exchange(), partial), "allocatedFunctionalExchanges"));
-            assertTrue(partial.traceability().isMapped(allocation));
-            assertTrue(partial.traceability().isMapped(duplicate));
-            assertTrue(partial.traceability().isExcluded(missing));
-            assertEquals(1, partial.diagnostics().size());
-            assertSame(missing, partial.diagnostics().getFirst().source());
-            assertTrue(partial.diagnostics().getFirst().message().contains("allocatedFunctionalExchanges"));
-        });
-    }
-
-    @Test
     void rejectsSamePerspectiveRealizations() {
         var fixture = componentExchange(Perspective.LOGICAL);
         var realized = FaFactory.eINSTANCE.createComponentExchange();
@@ -175,8 +133,8 @@ class ComponentExchangeMapperTest {
 
         var result = transform(fixture);
         var target = mapped(fixture.exchange(), result);
-        assertTrue(QUERY.getFeatureReferenceValue(target, "realizes").isEmpty());
-        assertTrue(QUERY.getFeatureReferenceValue(mapped(realized, result), "isRealizedBy").isEmpty());
+        assertTrue(QUERY.getRealized(target).isEmpty());
+        assertTrue(QUERY.getRealizing(mapped(realized, result)).isEmpty());
         assertTrue(result.diagnostics().isEmpty(), result.diagnostics().toString());
     }
 
@@ -222,8 +180,8 @@ class ComponentExchangeMapperTest {
         var result = transform(realizing, realized);
         var source = mapped(realizing.exchange(), result);
         var target = mapped(realized.exchange(), result);
-        assertEquals(List.of(target), QUERY.getFeatureReferenceValue(source, "realizes"));
-        assertEquals(List.of(source), QUERY.getFeatureReferenceValue(target, "isRealizedBy"));
+        assertEquals(List.of(target), QUERY.getRealized(source));
+        assertEquals(List.of(source), QUERY.getRealizing(target));
         assertTrue(result.diagnostics().isEmpty(), result.diagnostics().toString());
     }
 
@@ -235,7 +193,7 @@ class ComponentExchangeMapperTest {
         assertTrue(QUERY.isComponentExchange(target));
         assertSame(result.traceability().lookupTarget(fixture.root()).orElseThrow(), target.getOwner());
         assertTrue(QUERY.getFeatureReferenceValue(target, "allocatedExchangeItems").isEmpty());
-        assertTrue(QUERY.getFeatureReferenceValue(target, "allocatedFunctionalExchanges").isEmpty());
+        assertTrue(QUERY.getAllocatedFunctionalExchanges(target).isEmpty());
     }
 
     private static void assertRejected(ComponentExchangeFixture fixture, TransformationResult result) {

@@ -32,6 +32,7 @@ class FeatureMappingTest {
         mapping.transform(source, context);
 
         assertThat(transformed).isTrue();
+        assertThat(mapping.getCreatedConcept()).isEmpty();
     }
 
     @Test
@@ -39,11 +40,12 @@ class FeatureMappingTest {
         var source = TestEObjects.logicalComponent("Source");
         var context = TestContexts.create();
         var transformed = new AtomicBoolean();
-        var mapping = new FeatureMapping<EObject>(source.eClass().getEStructuralFeature("name"), "target",
+        var mapping = new FeatureMapping<EObject>(source.eClass().getEStructuralFeature("name"), "target", "Arcadia::Realization",
                 (mappedSource, mappedContext) -> transformed.set(mappedSource == source && mappedContext == context));
 
         mapping.transform(source, context);
 
         assertThat(transformed).isTrue();
+        assertThat(mapping.getCreatedConcept()).contains("Arcadia::Realization");
     }
 }

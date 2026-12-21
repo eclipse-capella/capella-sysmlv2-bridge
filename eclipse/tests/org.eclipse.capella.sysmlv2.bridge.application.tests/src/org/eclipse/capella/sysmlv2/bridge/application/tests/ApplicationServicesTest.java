@@ -193,15 +193,20 @@ class ApplicationServicesTest {
         assertTrue(instanceReport.contains("### Logical\n"));
         assertTrue(instanceReport.contains("| Structure | LogicalComponent | 1 | 1 (100.00%) |"));
         assertTrue(instanceReport.contains("### Library Usage"));
-        assertTrue(instanceReport.contains("Distinct mapper-covered Arcadia definitions used: **2/8 (25.00%)**"));
+        assertTrue(instanceReport.contains("Distinct mapper-covered Arcadia definitions used: **3/11 (27.27%)**"), instanceReport);
         assertTrue(instanceReport.contains("#### Mapper-covered Arcadia definitions not used"));
-        assertTrue(coverageReport.contains("Assessed Arcadia definitions: **14/15 (93.33%)**"));
-        assertTrue(coverageReport.contains("Implemented: 8, candidates: 1, explicit non-mappings: 5, unassessed: 1"));
+        assertTrue(coverageReport.contains("Implemented Arcadia definitions: **11/64 (17.19%)**"), coverageReport);
+        assertTrue(coverageReport.contains("Implemented: 11, explicit non-mappings: 3, not implemented: 50"), coverageReport);
         assertTrue(coverageReport.contains("#### Implemented"));
-        assertTrue(coverageReport.contains("#### Candidates"));
+        assertTrue(coverageReport.contains("#### Not implemented\n\n- Arcadia::'Activity Scenario'\n"));
+        assertTrue(coverageReport.contains("- Arcadia::Matrix\n"));
+        var notImplemented = coverageReport.substring(coverageReport.indexOf("#### Not implemented"));
+        assertFalse(notImplemented.contains("- Arcadia::ExchangeAllocation\n"));
+        assertFalse(notImplemented.contains("- Arcadia::Realization\n"));
         assertTrue(coverageReport.contains("#### Explicit non-mappings"));
-        assertTrue(coverageReport.contains("#### Unassessed\n\n- Arcadia::NewConcept\n"));
-        assertTrue(coverageReport.contains("#### Candidates\n\n- Arcadia::Mission\n"));
+        assertTrue(coverageReport.contains("- Arcadia::NewConcept\n"));
+        assertFalse(coverageReport.contains("#### Candidates"));
+        assertFalse(coverageReport.contains("Unassessed"));
     }
 
     @Test
