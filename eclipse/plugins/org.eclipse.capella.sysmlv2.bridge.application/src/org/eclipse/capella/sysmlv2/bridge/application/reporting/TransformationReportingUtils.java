@@ -29,7 +29,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.logging.Logger;
-import java.util.stream.Collectors;
 
 import org.eclipse.capella.sysmlv2.bridge.application.CapellaForSysonResourceSet;
 import org.eclipse.capella.sysmlv2.bridge.application.EquinoxTransformationService.ModelTransformation;
@@ -42,7 +41,6 @@ import org.obeonetwork.capella.sysmlv2.cli.TransformationSummary;
 import org.obeonetwork.capella.sysmlv2.transformer.diagnostic.DiagnosticSeverity;
 import org.obeonetwork.capella.sysmlv2.transformer.diagnostic.TransformationDiagnostic;
 import org.obeonetwork.capella.sysmlv2.transformer.reporting.AlignmentStatus;
-import org.obeonetwork.capella.sysmlv2.transformer.reporting.MetaclassAlignment;
 import org.obeonetwork.capella.sysmlv2.transformer.reporting.TransformationCoverageAnalyzer;
 import org.obeonetwork.capella.sysmlv2.transformer.reporting.TransformationCoverageReport;
 import org.obeonetwork.capella.sysmlv2.transformer.reporting.TransformationCoverageWriter;
@@ -135,28 +133,17 @@ public final class TransformationReportingUtils {
     }
 
     private static Map<String, AlignmentStatus> assessArcadiaConcepts(TransformationCoverageReport report) {
-        var backlogTypes = CapellaMapperCatalog.backlogByPackage().values().stream()
-                .flatMap(List::stream)
-                .map(entry -> entry.sourceType())
-                .collect(Collectors.toSet());
-
-        var candidateTargets = report.alignments().stream()
-                .filter(alignment -> alignment.status() == AlignmentStatus.CANDIDATE && backlogTypes.contains(alignment.sourceType()))
-                .map(MetaclassAlignment::target)
-                .collect(Collectors.toSet());
-
         var decisions = CapellaMapperCatalog.getNonMappingDecisions();
         var assessment = new LinkedHashMap<String, AlignmentStatus>();
         for (var concept : report.arcadiaConcepts()) {
             var name = concept.element().qualifiedName();
             if (concept.used()) {
                 assessment.put(name, AlignmentStatus.CONFIRMED);
-            } else if (candidateTargets.contains(name)) {
-                assessment.put(name, AlignmentStatus.CANDIDATE);
+
             } else if (decisions.containsKey(name)) {
                 assessment.put(name, AlignmentStatus.NO_EQUIVALENT);
             } else {
-                assessment.put(name, AlignmentStatus.UNASSESSED);
+                assessment.put(name, AlignmentStatus.NOT_IMPLEMENTED);
             }
         }
         return assessment;

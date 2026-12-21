@@ -12,6 +12,12 @@
  *******************************************************************************/
 package org.eclipse.capella.sysmlv2.bridge.mappings;
 
+import static org.eclipse.capella.model.transverse.services.CommonQueryService.ARCADIA_PREFIX;
+import static org.eclipse.capella.model.transverse.services.CommonQueryService.ARCADIA_REALIZATION;
+import static org.eclipse.capella.model.transverse.services.CommonQueryService.ARCADIA_REALIZED;
+import static org.eclipse.capella.model.transverse.services.CommonQueryService.ARCADIA_REALIZING;
+import static org.eclipse.capella.model.transverse.services.CommonQueryService.PATH_SEPARATOR;
+
 import java.util.List;
 import java.util.Set;
 
@@ -75,7 +81,9 @@ public final class FeatureMappingCatalog {
                         (source, context) -> MapperUtils.require(context.traceability(), source, Element.class).setDeclaredName(source.getName())),
                 new FeatureMapping<>(CapellacorePackage.Literals.CAPELLA_ELEMENT__DESCRIPTION, SysmlNames.DESCRIPTION,
                         (source, context) -> COMMON_UPDATE_SERVICE.setElementDescription(MapperUtils.require(context.traceability(), source, Element.class), source.getDescription())),
-                new FeatureMapping<>(CapellacorePackage.Literals.CAPELLA_ELEMENT__STATUS, ArcadiaNames.STATUS, FeatureMappingCatalog::mapStatus));
+                new FeatureMapping<>(CapellacorePackage.Literals.CAPELLA_ELEMENT__STATUS, ArcadiaNames.STATUS, FeatureMappingCatalog::mapStatus),
+                new FeatureMapping<>(ModellingcorePackage.Literals.MODEL_ELEMENT__ID, SysmlNames.ALIAS_ID,
+                        (source, context) -> MapperUtils.require(context.traceability(), source, Element.class).getAliasIds().add(source.getId())));
     }
 
     private static void mapStatus(NamedElement source, TransformationContext context) {
@@ -106,11 +114,11 @@ public final class FeatureMappingCatalog {
      */
     public static <S extends AbstractFunction> List<FeatureMapping<S>> getFunctionMappings() {
         return List.of(
-                new FeatureMapping<>(FaPackage.Literals.ABSTRACT_FUNCTION__OWNED_FUNCTION_REALIZATIONS, ArcadiaNames.ELEMENT_REALIZES,
+                new FeatureMapping<>(FaPackage.Literals.ABSTRACT_FUNCTION__OWNED_FUNCTION_REALIZATIONS, ARCADIA_PREFIX + ARCADIA_REALIZATION + PATH_SEPARATOR + ARCADIA_REALIZED,
                         (S source, TransformationContext context) -> MapperUtils.mapRealizationLinks(source.getOwnedFunctionRealizations(),
                                 context.traceability())),
-                new DocumentingMapping<>(FaPackage.Literals.ABSTRACT_FUNCTION__OUT_FUNCTION_REALIZATIONS, ArcadiaNames.ELEMENT_REALIZES),
-                new DocumentingMapping<>(FaPackage.Literals.ABSTRACT_FUNCTION__IN_FUNCTION_REALIZATIONS, ArcadiaNames.ELEMENT_IS_REALIZED_BY));
+                new DocumentingMapping<>(FaPackage.Literals.ABSTRACT_FUNCTION__OUT_FUNCTION_REALIZATIONS, ARCADIA_PREFIX + ARCADIA_REALIZATION + PATH_SEPARATOR + ARCADIA_REALIZED),
+                new DocumentingMapping<>(FaPackage.Literals.ABSTRACT_FUNCTION__IN_FUNCTION_REALIZATIONS, ARCADIA_PREFIX + ARCADIA_REALIZATION + PATH_SEPARATOR + ARCADIA_REALIZING));
     }
 
     /**
@@ -122,11 +130,11 @@ public final class FeatureMappingCatalog {
      */
     public static <S extends Port> List<FeatureMapping<S>> getPortRealizationMappings() {
         return List.of(
-                new FeatureMapping<>(InformationPackage.Literals.PORT__OWNED_PORT_REALIZATIONS, ArcadiaNames.ELEMENT_REALIZES,
+                new FeatureMapping<>(InformationPackage.Literals.PORT__OWNED_PORT_REALIZATIONS, ARCADIA_PREFIX + ARCADIA_REALIZATION + PATH_SEPARATOR + ARCADIA_REALIZED,
                         (S source, TransformationContext context) -> MapperUtils.mapRealizationLinks(source.getOwnedPortRealizations(),
                                 context.traceability())),
-                new DocumentingMapping<>(InformationPackage.Literals.PORT__OUTGOING_PORT_REALIZATIONS, ArcadiaNames.ELEMENT_REALIZES),
-                new DocumentingMapping<>(InformationPackage.Literals.PORT__INCOMING_PORT_REALIZATIONS, ArcadiaNames.ELEMENT_IS_REALIZED_BY));
+                new DocumentingMapping<>(InformationPackage.Literals.PORT__OUTGOING_PORT_REALIZATIONS, ARCADIA_PREFIX + ARCADIA_REALIZATION + PATH_SEPARATOR + ARCADIA_REALIZED),
+                new DocumentingMapping<>(InformationPackage.Literals.PORT__INCOMING_PORT_REALIZATIONS, ARCADIA_PREFIX + ARCADIA_REALIZATION + PATH_SEPARATOR + ARCADIA_REALIZING));
     }
 
     /**
@@ -142,10 +150,10 @@ public final class FeatureMappingCatalog {
         return List.of(
                 new FeatureMapping<>(FaPackage.Literals.ABSTRACT_FUNCTIONAL_BLOCK__OWNED_FUNCTIONAL_ALLOCATION, ArcadiaNames.COMPONENT_ALLOCATED_FUNCTIONS,
                         (source, context) -> MapperUtils.addFunctionAllocation(source, MapperUtils.require(context.traceability(), source, Usage.class), context.traceability())),
-                new FeatureMapping<>(CsPackage.Literals.COMPONENT__OWNED_COMPONENT_REALIZATIONS, ArcadiaNames.ELEMENT_REALIZES,
+                new FeatureMapping<>(CsPackage.Literals.COMPONENT__OWNED_COMPONENT_REALIZATIONS, ARCADIA_PREFIX + ARCADIA_REALIZATION + PATH_SEPARATOR + ARCADIA_REALIZED,
                         (source, context) -> MapperUtils.mapRealizationLinks(source.getOwnedComponentRealizations(), context.traceability())),
-                new DocumentingMapping<>(CsPackage.Literals.COMPONENT__REALIZED_COMPONENTS, ArcadiaNames.ELEMENT_REALIZES),
-                new DocumentingMapping<>(CsPackage.Literals.COMPONENT__REALIZING_COMPONENTS, ArcadiaNames.ELEMENT_IS_REALIZED_BY),
+                new DocumentingMapping<>(CsPackage.Literals.COMPONENT__REALIZED_COMPONENTS, ARCADIA_PREFIX + ARCADIA_REALIZATION + PATH_SEPARATOR + ARCADIA_REALIZED),
+                new DocumentingMapping<>(CsPackage.Literals.COMPONENT__REALIZING_COMPONENTS, ARCADIA_PREFIX + ARCADIA_REALIZATION + PATH_SEPARATOR + ARCADIA_REALIZING),
                 new FeatureMapping<>(CsPackage.Literals.COMPONENT__ACTOR, ArcadiaNames.COMPONENT_IS_ACTOR,
                         (source, context) -> COMMON_UPDATE_SERVICE.setBooleanAttribute(MapperUtils.require(context.traceability(), source, Usage.class), ArcadiaNames.COMPONENT,
                                 CommonQueryService.ARCADIA_IS_ACTOR,
