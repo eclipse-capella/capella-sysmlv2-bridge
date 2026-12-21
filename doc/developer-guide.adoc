@@ -57,7 +57,7 @@ If equivalent servers are already configured in `~/.m2/settings.xml`, the explic
 Never commit a token or a generated settings file containing a token.
 
 The Eclipse application build bundles `arcadia/library/arcadia.json` and `arcadia/structure/arcadiaDefaultStructure.json` from the released `org.eclipse.capella:capella-application-configuration` JAR.
-The root POM selects Capella for SysON `2026.11.2` for both the library and the Capella services through `capella-for-syson.version`, alongside SysON and Sirius Web `2026.11.2`.
+The root POM selects Capella for SysON `2026.11.3` for both the library and the Capella services through `capella-for-syson.version`, alongside SysON and Sirius Web `2026.11.2`.
 
 == Repository Structure
 
@@ -84,7 +84,7 @@ Provides reusable test resources and golden-file assertions.
 Defines the selected Capella metamodel, EMF, Equinox, and Kitalpha target platform.
 
 `eclipse/plugins/org.eclipse.capella.sysmlv2.bridge.mappings`::
-Contains typed Capella mapper implementations and the curated alignment backlog.
+Contains typed Capella mapper implementations and their declared alignments.
 
 `eclipse/plugins/org.eclipse.capella.sysmlv2.bridge.application`::
 Implements the Equinox application, typed Capella resource loading, transformation orchestration, bundled Arcadia library loading, and intermediate XMI persistence.
@@ -249,14 +249,16 @@ Review the reported error count and diagnostics, and compare the CLI coverage su
 
 === Registering a Mapper
 
-Implement the typed mapper in the mappings bundle, declare its feature mappings, add focused tests, and register it in `CapellaMapperCatalog.createMappers()`. The catalog also records assessed candidates such as `Mission` for future work.
+Implement the typed mapper in the mappings bundle, declare its feature mappings, add focused tests, and register it in `CapellaMapperCatalog.createMappers()`.
+
+The meta report derives missing bridge support directly from the loaded library: a concept with no implemented mapper and no explicit non-mapping decision is listed as `Not implemented`. New library concepts, including view definitions, appear automatically without maintaining a separate backlog.
 
 === Semantic Mapping Coverage Reports
 
 Every successful transformation writes two Markdown reports under `OUTPUT_DIRECTORY/.capella2sysmlv2/`.
 
 * `transformation-instance-report.md` records the input model coverage, diagnostics and Arcadia library usage for the run. The CLI prints the same input model coverage and the error count.
-* `transformation-meta-report.md` describes Capella metaclass and feature mappings, alignments and the Arcadia library concept assessment. Each library concept is classified as implemented, a backlog candidate, explicitly not mapped, or unassessed.
+* `transformation-meta-report.md` describes Capella metaclass and feature mappings, alignments and the Arcadia library concept assessment. Existing library concepts are classified as implemented, explicitly not mapped, or not implemented. The implementation percentage counts implemented definitions against all definitions in the library.
 
 Recoverable mapping failures allow a partial model to be saved and return exit code `0` after reload validation. Logs and `transformation-instance-report.md` identify omitted elements, features, and prerequisite failures. Input loading, transformation setup, report generation, persistence, and reload validation failures still return a nonzero exit code.
 

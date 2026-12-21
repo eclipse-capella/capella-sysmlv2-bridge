@@ -94,7 +94,7 @@ public class MapperUtils {
             var source = traceability.lookupTarget(sourceElement).filter(Usage.class::isInstance).map(Usage.class::cast);
             var target = traceability.lookupTarget(targetElement).filter(Usage.class::isInstance);
             if (source.isPresent() && target.isPresent()) {
-                COMMON_UPDATE_SERVICE.setRealizes(source.get(), target.get());
+                COMMON_UPDATE_SERVICE.setRealized(source.get(), target.get());
                 traceability.markMapped(realization);
             } else {
                 traceability.unregister(realization);
