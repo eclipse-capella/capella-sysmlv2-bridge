@@ -74,10 +74,10 @@ class FunctionalChainMapperTest {
         var result = transform(sources);
         var source = target(realizing, result);
         var target = target(realized, result);
-        assertEquals(List.of(target), QUERY.getFeatureReferenceValue(source, CommonQueryService.ARCADIA_REALIZES));
-        assertEquals(List.of(source), QUERY.getFeatureReferenceValue(target, CommonQueryService.ARCADIA_IS_REALIZED_BY));
-        assertTrue(QUERY.getFeatureReferenceValue(target, CommonQueryService.ARCADIA_REALIZES).isEmpty());
-        assertTrue(QUERY.getFeatureReferenceValue(source, CommonQueryService.ARCADIA_IS_REALIZED_BY).isEmpty());
+        assertEquals(List.of(target), QUERY.getRealized(source));
+        assertEquals(List.of(source), QUERY.getRealizing(target));
+        assertTrue(QUERY.getRealized(target).isEmpty());
+        assertTrue(QUERY.getRealizing(source).isEmpty());
         assertTrue(result.diagnostics().isEmpty(), result.diagnostics().toString());
     }
 

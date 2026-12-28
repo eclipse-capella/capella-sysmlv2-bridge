@@ -1,0 +1,14 @@
+{
+ "date": "2026-12-16 17:41",
+ "capella": "7.1",
+ "input_sha1": "9d3468d9558eb5888c169cd9ca35b7974f5a3d10",
+ "errors": {
+  "DWF_D_16": 1,
+  "I_19": 2
+ },
+ "intended_errors": {
+  "DWF_D_16": 1,
+  "I_19": 2
+ },
+ "warnings": 18
+}

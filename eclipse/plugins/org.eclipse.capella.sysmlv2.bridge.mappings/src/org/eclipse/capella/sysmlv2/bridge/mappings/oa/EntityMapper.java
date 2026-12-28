@@ -22,6 +22,7 @@ import org.eclipse.capella.model.transverse.services.CommonCreationService;
 import org.eclipse.capella.sysmlv2.bridge.mappings.ArcadiaNames;
 import org.eclipse.capella.sysmlv2.bridge.mappings.FeatureMappingCatalog;
 import org.eclipse.capella.sysmlv2.bridge.mappings.MapperUtils;
+import org.eclipse.capella.sysmlv2.bridge.mappings.Rule;
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.syson.sysml.Element;
 import org.eclipse.syson.sysml.PartUsage;
@@ -57,6 +58,7 @@ public final class EntityMapper extends ElementMapper<Entity, PartUsage> {
         return MapperUtils.creationParent(source, Entity.class).stream().toList();
     }
 
+    @Rule({ "COMP-01", "COMP-09" })
     @Override
     protected PartUsage createTarget(Entity source, TransformationContext context) {
         var sourceParent = MapperUtils.creationParent(source, Entity.class);
@@ -73,6 +75,7 @@ public final class EntityMapper extends ElementMapper<Entity, PartUsage> {
         return COMMON_CREATION_SERVICE.createComponent(parent);
     }
 
+    @Rule("COMP-10")
     @Override
     public Set<String> getIgnoredFeatures() {
         return Stream.of(List.of(OaPackage.Literals.ENTITY__ALLOCATED_ROLES.getName()),

@@ -18,5 +18,5 @@ package org.obeonetwork.capella.sysmlv2.transformer.reporting;
  * @author Raphaël Pagé
  */
 public enum AlignmentStatus {
-    CONFIRMED, CANDIDATE, SYSML_STANDARD, NO_EQUIVALENT, UNASSESSED
+    CONFIRMED, SYSML_STANDARD, NO_EQUIVALENT, NOT_IMPLEMENTED
 }

@@ -9,7 +9,7 @@
 This guide describes how to build, test, package, and release `capella2sysmlv2` from source.
 
 For installation and command-line usage, see link:../README.adoc[the user documentation].
-For implemented capabilities and planned work, see link:project-status.adoc[Project Status and Roadmap].
+For implemented capabilities and planned work, see link:project-status.adoc[Project Status and Roadmap]. 
 
 == Development Requirements
 
@@ -57,7 +57,7 @@ If equivalent servers are already configured in `~/.m2/settings.xml`, the explic
 Never commit a token or a generated settings file containing a token.
 
 The Eclipse application build bundles `arcadia/library/arcadia.json` and `arcadia/structure/arcadiaDefaultStructure.json` from the released `org.eclipse.capella:capella-application-configuration` JAR.
-The root POM selects Capella for SysON `2026.11.2` for both the library and the Capella services through `capella-for-syson.version`, alongside SysON and Sirius Web `2026.11.2`.
+The root POM selects Capella for SysON `2026.12.0` for both the library and the Capella services through `capella-for-syson.version`, alongside SysON and Sirius Web `2026.12.0`.
 
 == Repository Structure
 
@@ -84,7 +84,7 @@ Provides reusable test resources and golden-file assertions.
 Defines the selected Capella metamodel, EMF, Equinox, and Kitalpha target platform.
 
 `eclipse/plugins/org.eclipse.capella.sysmlv2.bridge.mappings`::
-Contains typed Capella mapper implementations and the curated alignment backlog.
+Contains typed Capella mapper implementations and their declared alignments.
 
 `eclipse/plugins/org.eclipse.capella.sysmlv2.bridge.application`::
 Implements the Equinox application, typed Capella resource loading, transformation orchestration, bundled Arcadia library loading, and intermediate XMI persistence.
@@ -222,6 +222,10 @@ mvn --settings .github/maven-settings.xml \
 
 The materialized standalone product is launched without `DISPLAY`. The test gives it an archive containing only `.project` and `.capella` files, then checks the typed Capella source model, transformation summary, generated XMI model, and Arcadia references.
 
+=== Migration Rule Tests
+
+The product is run on every case of a migration corpus. The rules on components are also tested one by one, and compared with the expected models of the corpus and with the IFE. link:rules.md[The table of rules] gives the status, the implementation and the tests of each rule. See link:migration-tests.adoc[Testing the Migration Rules] before changing a component mapper.
+
 === Manual Linux Test
 
 After building the product, download the sample:
@@ -249,14 +253,16 @@ Review the reported error count and diagnostics, and compare the CLI coverage su
 
 === Registering a Mapper
 
-Implement the typed mapper in the mappings bundle, declare its feature mappings, add focused tests, and register it in `CapellaMapperCatalog.createMappers()`. The catalog also records assessed candidates such as `Mission` for future work.
+Implement the typed mapper in the mappings bundle, declare its feature mappings, add focused tests, and register it in `CapellaMapperCatalog.createMappers()`.
+
+The meta report derives missing bridge support directly from the loaded library: a concept with no implemented mapper, no feature mapping declaring it as a created concept, and no explicit non-mapping decision is listed as `Not implemented`. New library concepts, including view definitions, appear automatically without maintaining a separate backlog.
 
 === Semantic Mapping Coverage Reports
 
 Every successful transformation writes two Markdown reports under `OUTPUT_DIRECTORY/.capella2sysmlv2/`.
 
 * `transformation-instance-report.md` records the input model coverage, diagnostics and Arcadia library usage for the run. The CLI prints the same input model coverage and the error count.
-* `transformation-meta-report.md` describes Capella metaclass and feature mappings, alignments and the Arcadia library concept assessment. Each library concept is classified as implemented, a backlog candidate, explicitly not mapped, or unassessed.
+* `transformation-meta-report.md` describes Capella metaclass and feature mappings, alignments and the Arcadia library concept assessment. Existing library concepts are classified as implemented, explicitly not mapped, or not implemented. The implementation percentage counts implemented definitions against all definitions in the library.
 
 Recoverable mapping failures allow a partial model to be saved and return exit code `0` after reload validation. Logs and `transformation-instance-report.md` identify omitted elements, features, and prerequisite failures. Input loading, transformation setup, report generation, persistence, and reload validation failures still return a nonzero exit code.
 
@@ -337,7 +343,11 @@ All project-level documentation uses AsciiDoc:
 
 * `README.adoc` for end users;
 * `doc/developer-guide.adoc` for contributors;
-* `doc/project-status.adoc` for implementation status and roadmap.
+* `doc/project-status.adoc` for implementation status and roadmap;
+* `doc/rules.md` for the table of rules, with their status, implementation and tests;
+* `doc/migration-tests.adoc` for the tests of the migration rules.
+
+The migration rules themselves, in `doc/migration-rules.md`, are kept in Markdown, like the mapping of the Arcadia library.
 
 Render the documents locally with:
 
@@ -346,6 +356,7 @@ Render the documents locally with:
 asciidoctor README.adoc
 asciidoctor doc/developer-guide.adoc
 asciidoctor doc/project-status.adoc
+asciidoctor doc/migration-tests.adoc
 ----
 
 Generated HTML files must not be committed.

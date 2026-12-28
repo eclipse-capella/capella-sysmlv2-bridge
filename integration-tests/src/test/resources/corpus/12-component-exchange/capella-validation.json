@@ -1,0 +1,18 @@
+{
+ "date": "2026-12-11 02:09",
+ "capella": "7.1",
+ "input_sha1": "345274c07393be0367da4156c5c82723349965fa",
+ "errors": {
+  "DWF_DC_09": 1,
+  "DWF_DC_15": 1,
+  "DWF_DC_28": 1,
+  "delegation-vers-fonction-non-feuille": 4
+ },
+ "intended_errors": {
+  "DWF_DC_09": 1,
+  "DWF_DC_15": 1,
+  "DWF_DC_28": 1,
+  "delegation-vers-fonction-non-feuille": 4
+ },
+ "warnings": 89
+}

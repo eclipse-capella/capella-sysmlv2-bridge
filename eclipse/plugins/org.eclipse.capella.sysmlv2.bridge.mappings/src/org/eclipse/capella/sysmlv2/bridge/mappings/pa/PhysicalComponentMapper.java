@@ -22,6 +22,7 @@ import org.eclipse.capella.model.transverse.services.CommonCreationService;
 import org.eclipse.capella.sysmlv2.bridge.mappings.ArcadiaNames;
 import org.eclipse.capella.sysmlv2.bridge.mappings.FeatureMappingCatalog;
 import org.eclipse.capella.sysmlv2.bridge.mappings.MapperUtils;
+import org.eclipse.capella.sysmlv2.bridge.mappings.Rule;
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.syson.sysml.Element;
 import org.eclipse.syson.sysml.PartUsage;
@@ -60,6 +61,7 @@ public final class PhysicalComponentMapper extends ElementMapper<PhysicalCompone
         return MapperUtils.creationParent(source, PhysicalComponent.class).stream().toList();
     }
 
+    @Rule({ "COMP-01", "COMP-09", "STRUCT-12", "NODE-03" })
     @Override
     protected PartUsage createTarget(PhysicalComponent source, TransformationContext context) {
         if (MapperUtils.isArchitectureRootComponent(source)) {
@@ -82,6 +84,7 @@ public final class PhysicalComponentMapper extends ElementMapper<PhysicalCompone
         return COMMON_CREATION_SERVICE.createComponent(parent);
     }
 
+    @Rule("COMP-05")
     @Override
     public Set<String> getIgnoredFeatures() {
         return Stream.of(

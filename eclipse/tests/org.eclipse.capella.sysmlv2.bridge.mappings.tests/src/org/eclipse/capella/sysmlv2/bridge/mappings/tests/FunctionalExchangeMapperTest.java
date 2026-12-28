@@ -57,10 +57,10 @@ class FunctionalExchangeMapperTest {
         var result = transform(sources, CapellaMapperCatalog.createMappers());
         var source = flow(result, realizing.exchange());
         var target = flow(result, realized.exchange());
-        assertEquals(List.of(target), QUERY.getFeatureReferenceValue(source, "realizes"));
-        assertEquals(List.of(source), QUERY.getFeatureReferenceValue(target, "isRealizedBy"));
-        assertTrue(QUERY.getFeatureReferenceValue(target, "realizes").isEmpty());
-        assertTrue(QUERY.getFeatureReferenceValue(source, "isRealizedBy").isEmpty());
+        assertEquals(List.of(target), QUERY.getRealized(source));
+        assertEquals(List.of(source), QUERY.getRealizing(target));
+        assertTrue(QUERY.getRealized(target).isEmpty());
+        assertTrue(QUERY.getRealizing(source).isEmpty());
         assertTrue(result.diagnostics().isEmpty(), result.diagnostics().toString());
     }
 
@@ -160,15 +160,10 @@ class FunctionalExchangeMapperTest {
     }
 
     @Test
-    void delegatesOperationalSelfInteractionToServiceAndRejectsOutOfScopeActivity() {
+    void rejectsOperationalSelfInteractionAndOutOfScopeActivity() {
         var self = functionalExchange(Perspective.OPERATIONAL, false);
         self.exchange().setTarget(self.source());
-        var result = transform(self.inputs(), CapellaMapperCatalog.createMappers());
-        var target = flow(result, self.exchange());
-        var activity = result.traceability().lookupTarget(self.source()).orElseThrow();
-        assertSame(activity, QUERY.getFunctionalExchangeSourceFunction(target));
-        assertSame(activity, QUERY.getFunctionalExchangeTargetFunction(target));
-        assertTrue(result.diagnostics().isEmpty(), result.diagnostics().toString());
+        assertRejected(self, transform(self.inputs(), CapellaMapperCatalog.createMappers()));
 
         var missing = functionalExchange(Perspective.OPERATIONAL, false);
         var inputs = missing.inputs().stream().filter(source -> source != missing.target()).toList();

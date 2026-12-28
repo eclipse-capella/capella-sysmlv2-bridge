@@ -1,0 +1,14 @@
+{
+ "date": "2026-12-13 20:20",
+ "capella": "7.1",
+ "input_sha1": "dc17c54b2c8d24fae80a0494912d2ef21be2fc6a",
+ "errors": {
+  "catalog_link_no_target": 1,
+  "I_19": 2
+ },
+ "intended_errors": {
+  "catalog_link_no_target": 1,
+  "I_19": 2
+ },
+ "warnings": null
+}

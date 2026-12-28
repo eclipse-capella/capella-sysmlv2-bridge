@@ -18,9 +18,11 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import org.eclipse.capella.model.services.system.analysis.SAMutationService;
+import org.eclipse.capella.model.transverse.services.CommonCreationService;
 import org.eclipse.capella.sysmlv2.bridge.mappings.ArcadiaNames;
 import org.eclipse.capella.sysmlv2.bridge.mappings.FeatureMappingCatalog;
 import org.eclipse.capella.sysmlv2.bridge.mappings.MapperUtils;
+import org.eclipse.capella.sysmlv2.bridge.mappings.Rule;
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.syson.sysml.Element;
 import org.eclipse.syson.sysml.PartUsage;
@@ -36,6 +38,8 @@ import org.polarsys.capella.core.data.ctx.SystemComponent;
  */
 public final class SystemComponentMapper extends ElementMapper<SystemComponent, PartUsage> {
     private final SAMutationService saMutationService = new SAMutationService();
+
+    private final CommonCreationService commonCreationService = new CommonCreationService();
 
     public SystemComponentMapper() {
         super(SystemComponent.class, ArcadiaNames.COMPONENT);
@@ -57,6 +61,7 @@ public final class SystemComponentMapper extends ElementMapper<SystemComponent, 
         return MapperUtils.creationParent(source, SystemComponent.class).stream().toList();
     }
 
+    @Rule({ "COMP-01", "COMP-09", "STRUCT-12" })
     @Override
     protected PartUsage createTarget(SystemComponent source, TransformationContext context) {
         if (MapperUtils.isArchitectureRootComponent(source)) {
@@ -76,7 +81,7 @@ public final class SystemComponentMapper extends ElementMapper<SystemComponent, 
         if (source.isActor()) {
             return saMutationService.createActorSA(parent);
         }
-        return saMutationService.createComponentSA(parent);
+        return commonCreationService.createComponent(parent);
     }
 
     @Override

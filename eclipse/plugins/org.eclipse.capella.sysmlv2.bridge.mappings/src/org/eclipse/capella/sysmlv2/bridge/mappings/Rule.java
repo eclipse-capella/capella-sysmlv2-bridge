@@ -12,15 +12,18 @@
  *******************************************************************************/
 package org.eclipse.capella.sysmlv2.bridge.mappings;
 
-import java.util.Objects;
+import java.lang.annotation.Documented;
+import java.lang.annotation.ElementType;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
+import java.lang.annotation.Target;
 
-import org.eclipse.emf.ecore.EClass;
-
-public record MapperBacklogEntry(String packageName, String mapperName, EClass sourceType) {
-
-    public MapperBacklogEntry {
-        Objects.requireNonNull(packageName, "packageName must not be null");
-        Objects.requireNonNull(mapperName, "mapperName must not be null");
-        Objects.requireNonNull(sourceType, "sourceType must not be null");
-    }
+/**
+ * Gives the rules that a mapper implements, or that a test checks, by their number in {@code doc/rules.md}.
+ */
+@Documented
+@Retention(RetentionPolicy.CLASS)
+@Target({ ElementType.METHOD, ElementType.FIELD })
+public @interface Rule {
+    String[] value();
 }
