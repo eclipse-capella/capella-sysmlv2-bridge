@@ -224,7 +224,7 @@ The materialized standalone product is launched without `DISPLAY`. The test give
 
 === Migration Rule Tests
 
-The migration rules on components are tested one by one, on the cases of a migration corpus and on the IFE. link:rules.md[The table of rules] gives the status, the implementation and the tests of each rule. See link:migration-tests.adoc[Testing the Migration Rules] before changing a component mapper.
+The product is run on every case of a migration corpus. The rules on components are also tested one by one, and compared with the expected models of the corpus and with the IFE. link:rules.md[The table of rules] gives the status, the implementation and the tests of each rule. See link:migration-tests.adoc[Testing the Migration Rules] before changing a component mapper.
 
 === Manual Linux Test
 

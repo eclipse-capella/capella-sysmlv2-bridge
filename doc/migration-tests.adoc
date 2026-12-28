@@ -14,7 +14,7 @@ To find everything about a rule, search for its number in the repository.
 
 A rule comes from the *mapping* of the Arcadia SysML v2 library (`COMP-02`, `NODE-01`...) or from the link:migration-rules.md[migration rules] (`MIG-4`...).
 
-Small Capella models with an expected SysML v2 output, then real models such as the IFE, complete the unit tests. For now, only components are tested.
+Small Capella models with an expected SysML v2 output, then real models such as the IFE, complete the unit tests. The product already runs on every small model, but only components have unit tests and are compared for now.
 
 == Overview
 
@@ -30,9 +30,9 @@ Small Capella models with an expected SysML v2 output, then real models such as 
 |Does the bridge follow this rule?
 |A small Capella model created in memory
 
-|`ComponentCorpusIT`
-|Does the product generate the expected model?
-|The cases of the migration corpus, with their expected `.sysml`
+|`CorpusIT`
+|Does the product transform every case, and generate the expected components?
+|The 21 cases of the migration corpus, with their expected `.sysml`
 
 |`StandaloneProductIT`
 |Is every component of a real model migrated?
@@ -93,9 +93,12 @@ Loading the SysML v2 standard libraries takes several seconds. All the variants 
 
 == Corpus Tests
 
-For each case, `ComponentCorpusIT`:
+The corpus has one or two cases for each section of the mapping. Its `README.md` lists them.
 
-. runs the packaged product on the Capella project;
+`CorpusIT` runs the packaged product on every case: the transformation must succeed and write one model. This does not check the content of the model.
+
+When a case has a file in `known-deviations`, which is so far true for the two `05-component` cases only, `CorpusIT` also:
+
 . reads the expected `.sysml` with the SysON parser, and the generated XMI;
 . describes the components of both models as lines of text (`ComponentFacts`);
 . compares the differences with the known deviations.
@@ -139,8 +142,8 @@ Add its line to `doc/rules.md` with the status `todo`. To describe the expected 
 
 === Add a Case
 
-. Copy the case to the `corpus` directory.
-. Add its name to `ComponentCorpusIT`, and an empty file `known-deviations/<case>.txt`.
+. Copy the case to the `corpus` directory: `CorpusIT` transforms it.
+. To compare its components with the expected ones, add an empty file `known-deviations/<case>.txt`.
 . Run the test, then review each line of `deviations.txt`. Give it a rule and copy it to the known deviations, or fix the bridge.
 
 IMPORTANT: Review the expected model first. A wrong expected model makes the bridge wrong. When it is ambiguous, the mapping of the library decides.
@@ -154,7 +157,7 @@ IMPORTANT: Review the expected model first. A wrong expected model makes the bri
 
 === Cover Another Concept
 
-For functions, for example, add their mapping rules to `doc/rules.md`, a `FunctionRuleTest`, and the facts to compare in the corpus tests.
+For functions, for example, add their mapping rules to `doc/rules.md`, a `FunctionRuleTest`, and the facts to compare in `CorpusIT`. The cases of the corpus are already there.
 
 === Update the Specification
 
