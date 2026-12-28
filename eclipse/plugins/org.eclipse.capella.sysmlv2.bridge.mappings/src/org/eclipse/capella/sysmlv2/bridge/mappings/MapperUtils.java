@@ -53,6 +53,7 @@ public class MapperUtils {
      * @param traceability
      *            source-to-target correspondences and allocation outcomes
      */
+    @Rule("COMP-08")
     public static void addFunctionAllocation(Component source, Usage target, Traceability traceability) {
         source.getOwnedFunctionalAllocation().forEach(allocation -> {
             var resolvedFunction = Optional.ofNullable(allocation.getTargetElement())
@@ -79,6 +80,7 @@ public class MapperUtils {
      * @param traceability
      *            source-to-target correspondences
      */
+    @Rule("REAL-01")
     public static void mapRealizationLinks(Collection<? extends AbstractTrace> realizations, Traceability traceability) {
         realizations.forEach(realization -> {
             var sourceElement = realization.getSourceElement();

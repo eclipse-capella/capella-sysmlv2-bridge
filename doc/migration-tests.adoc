@@ -4,21 +4,17 @@
 :sectnums:
 :source-highlighter: highlight.js
 
-== Purpose
+== Principle
 
-These tests show which migration rules the bridge follows, which ones it does not follow yet, and why.
-The rules are implemented step by step, and tested at three levels:
+. link:rules.md[The table of rules] lists every rule with its status, its implementation and its test.
+. Each rule has a *unit test*, in `ComponentRuleTest` for components.
+. The code that implements a rule and the test that checks it both carry its number: `@Rule("COMP-08")`.
 
-. *each rule*, found by its number in the mapper, in its tests and in the registry;
-. *test cases*: small Capella models, whose generated SysML v2 model is compared with an expected one;
-. *real models*, such as the IFE, to find what the small cases do not show.
+To find everything about a rule, search for its number in the repository.
 
-The tests currently cover *components* only, with two test cases and the IFE. The other concepts, cases and real models are added in the same way.
+A rule comes from the *mapping* of the Arcadia SysML v2 library (`COMP-02`, `NODE-01`...) or from the link:migration-rules.md[migration rules] (`MIG-4`...).
 
-A rule comes from one of two sources:
-
-* the *mapping* of the Arcadia SysML v2 library, which says what a SysML v2 model contains (`COMP-02`, `NODE-01`...);
-* the link:migration-rules.md[migration rules], which say what to do with models that the mapping does not foresee, such as sibling homonyms (`MIG-4`).
+Small Capella models with an expected SysML v2 output, then real models such as the IFE, complete the unit tests. For now, only components are tested.
 
 == Overview
 
@@ -26,9 +22,9 @@ A rule comes from one of two sources:
 |===
 |Test |Question |Input
 
-|`ComponentRuleRegistryIT`
-|Is every rule accounted for?
-|The specification and the registry of rules
+|`RuleRegistryIT`
+|Does the table of rules match the specification and the code?
+|`doc/rules.md`, the specification and the Java sources
 
 |`ComponentRuleTest`
 |Does the bridge follow this rule?
@@ -47,8 +43,8 @@ A passing build does not mean that every rule is followed. It means that each di
 
 == Files
 
-`integration-tests/src/test/resources/rules/component-rules.txt`::
-The registry: one line for each rule, with its status.
+`doc/rules.md`::
+The table of rules.
 
 `integration-tests/src/test/resources/spec/arcadia-library-1.0.0`::
 A pinned copy of the library and of its mapping. Only the tests use it. The product uses the library embedded in Capella for SysON.
@@ -59,35 +55,17 @@ For each case, the Capella project (`input`), the SysML v2 model it must give (`
 `eclipse/official-product-it/src/test/resources/known-deviations`::
 The known differences between the generated and the expected models.
 
-== Registry of Rules
-
-Each rule has one of these statuses:
-
-[cols="1,4",options="header"]
-|===
-|Status |Meaning
-
-|`covered`
-|The bridge follows the rule, and at least one test checks it. "Not translated" is also a rule: the test checks that nothing is written.
-
-|`gap`
-|A test describes the expected behavior, but the bridge does not follow the rule yet.
-
-|`todo`
-|There is no test yet. The comment says why.
-|===
-
-`ComponentRuleRegistryIT` fails when:
-
-* the `COMP` and `NODE` sections of the mapping, or the index of the migration rules, contain a component rule that is not in the registry;
-* the status of a rule does not match the tests;
-* a known deviation refers to a rule that is not a `gap`. `PKG-01`, on function packages, is the only exception.
-
-Rules of other sections, such as `PKG-05` or `REAL-01`, are registered by hand.
-
 == Rule Tests
 
-`ComponentRuleTest` gives the rules checked by each test with `@Rule`:
+The mapper gives the rules it implements with `@Rule`, on the method or the constant concerned:
+
+[source,java]
+----
+@Rule("COMP-08")
+public static void addFunctionAllocation(Component source, Usage target, Traceability traceability) {
+----
+
+The test uses the same annotation:
 
 [source,java]
 ----
@@ -148,18 +126,16 @@ This check does not cover performed functions, realizations or packages.
 
 == Common Tasks
 
-=== Implement a Rule That Is a Gap
+=== Implement a Rule
 
-. Change the mapper, and write the number of the rule in a comment where it is implemented, for example `// MIG-7`. Then run the tests: they now fail for this rule.
-. Remove `KnownGap` from the rule test and keep the assertion.
-. Remove the matching lines from the files of `known-deviations`. Check that the only differences left are the expected ones.
-. Set the rule to `covered` in the registry.
+. Write the test in `ComponentRuleTest`, with `@Rule`, if there is none yet.
+. Change the mapper, and add `@Rule` to the method that implements the rule.
+. If the rule was a `gap`, remove `KnownGap` from its test and the matching lines from `known-deviations`.
+. Update the line of the rule in `doc/rules.md`: status `covered`, and links to the implementation and to the test. `RuleRegistryIT` gives the expected links if they are wrong.
 
-=== Add a Rule
+=== Add a Rule Without Implementing It
 
-. Add the rule to the registry.
-. Add the variant to the source model of `ComponentRuleTest`, and a test annotated with `@Rule`.
-. If the bridge does not follow the rule yet, use `KnownGap` and the status `gap`.
+Add its line to `doc/rules.md` with the status `todo`. To describe the expected behavior already, write its test with `KnownGap` and use the status `gap`.
 
 === Add a Case
 
@@ -178,11 +154,11 @@ IMPORTANT: Review the expected model first. A wrong expected model makes the bri
 
 === Cover Another Concept
 
-`ComponentFacts` and the registry are limited to components. For functions, for example, add a registry, a rule test and the facts to compare, then reuse the product launcher, `SysmlModels`, `KnownGap` and `@Rule`.
+For functions, for example, add their mapping rules to `doc/rules.md`, a `FunctionRuleTest`, and the facts to compare in the corpus tests.
 
 === Update the Specification
 
-Replace the files of `spec`, update the commit in its `README.md`, and run the tests. The registry test lists the new component rules.
+Replace the files of `spec`, update the commit in its `README.md`, and run the tests. `RuleRegistryIT` lists the new component rules.
 
 == Running the Tests
 
@@ -201,7 +177,7 @@ mvn -Pcapella-product-7.1.0 \
   -pl integration-tests,eclipse/target-platform-7.1.0,eclipse/plugins/org.eclipse.capella.sysmlv2.bridge.mappings,eclipse/plugins/org.eclipse.capella.sysmlv2.bridge.application,eclipse/tests/org.eclipse.capella.sysmlv2.bridge.mappings.tests \
   -am -DfailIfNoTests=false \
   -Dtest=ComponentRuleTest -Dsurefire.failIfNoSpecifiedTests=false \
-  -Dit.test=ComponentRuleRegistryIT -Dfailsafe.failIfNoSpecifiedTests=false \
+  -Dit.test=RuleRegistryIT -Dfailsafe.failIfNoSpecifiedTests=false \
   verify
 ----
 

@@ -23,6 +23,7 @@ import java.util.stream.Stream;
 import org.eclipse.capella.model.transverse.services.CommonQueryService;
 import org.eclipse.capella.sysmlv2.bridge.application.CapellaForSysonResourceSet;
 import org.eclipse.capella.sysmlv2.bridge.mappings.CapellaMapperCatalog;
+import org.eclipse.capella.sysmlv2.bridge.mappings.Rule;
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.syson.sysml.AllocationUsage;
 import org.eclipse.syson.sysml.Element;

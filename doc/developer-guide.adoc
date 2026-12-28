@@ -224,7 +224,7 @@ The materialized standalone product is launched without `DISPLAY`. The test give
 
 === Migration Rule Tests
 
-The migration rules on components are tested one by one, on the cases of a migration corpus and on the IFE. See link:migration-tests.adoc[Testing the Migration Rules] before changing a component mapper.
+The migration rules on components are tested one by one, on the cases of a migration corpus and on the IFE. link:rules.md[The table of rules] gives the status, the implementation and the tests of each rule. See link:migration-tests.adoc[Testing the Migration Rules] before changing a component mapper.
 
 === Manual Linux Test
 
@@ -344,6 +344,7 @@ All project-level documentation uses AsciiDoc:
 * `README.adoc` for end users;
 * `doc/developer-guide.adoc` for contributors;
 * `doc/project-status.adoc` for implementation status and roadmap;
+* `doc/rules.md` for the table of rules, with their status, implementation and tests;
 * `doc/migration-tests.adoc` for the tests of the migration rules.
 
 The migration rules themselves, in `doc/migration-rules.md`, are kept in Markdown, like the mapping of the Arcadia library.

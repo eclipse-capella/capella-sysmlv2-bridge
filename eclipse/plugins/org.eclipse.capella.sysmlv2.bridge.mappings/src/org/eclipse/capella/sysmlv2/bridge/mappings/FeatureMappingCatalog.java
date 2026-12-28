@@ -61,6 +61,7 @@ public final class FeatureMappingCatalog {
             CapellacorePackage.Literals.CAPELLA_ELEMENT__REVIEW.getName(),
             ModellingcorePackage.Literals.MODEL_ELEMENT__SID.getName());
 
+    @Rule({ "COMP-06", "COMP-07" })
     public static final Set<String> GENERALIZABLE_ELEMENT_IGNORE_FEATURE = Set.of(
             CapellacorePackage.Literals.GENERALIZABLE_ELEMENT__ABSTRACT.getName(),
             CapellacorePackage.Literals.GENERALIZABLE_ELEMENT__SUPER.getName(),
@@ -77,6 +78,7 @@ public final class FeatureMappingCatalog {
      *            the mapped Capella element type
      * @return the feature mappings
      */
+    @Rule({ "ELEM-02", "MIG-1" })
     public static <S extends NamedElement> List<FeatureMapping<S>> getArcadiaElementMappings() {
         var name = new FeatureMapping<S>(ModellingcorePackage.Literals.ABSTRACT_NAMED_ELEMENT__NAME, SysmlNames.DECLARED_NAME,
                 (source, context) -> MapperUtils.require(context.traceability(), source, Element.class).setDeclaredName(source.getName()));
@@ -161,6 +163,7 @@ public final class FeatureMappingCatalog {
      *            the mapped SysML usage type
      * @return the feature mappings
      */
+    @Rule({ "COMP-02", "COMP-03" })
     public static <S extends Component> List<FeatureMapping<S>> getComponentMappings() {
         return List.of(
                 new FeatureMapping<>(FaPackage.Literals.ABSTRACT_FUNCTIONAL_BLOCK__OWNED_FUNCTIONAL_ALLOCATION, ArcadiaNames.COMPONENT_ALLOCATED_FUNCTIONS,

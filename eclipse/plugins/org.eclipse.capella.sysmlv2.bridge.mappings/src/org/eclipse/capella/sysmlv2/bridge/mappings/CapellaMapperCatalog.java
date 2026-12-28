@@ -119,6 +119,7 @@ public final class CapellaMapperCatalog {
      *
      * @return the supported element mappers
      */
+    @Rule({ "PKG-12", "REAL-05" })
     public static List<ElementMapper<?, ?>> createMappers() {
         return List.of(new LogicalComponentMapper(), new EntityMapper(), new SystemComponentMapper(),
                 new PhysicalComponentMapper(), new OperationalActivityMapper(), new SystemFunctionMapper(),

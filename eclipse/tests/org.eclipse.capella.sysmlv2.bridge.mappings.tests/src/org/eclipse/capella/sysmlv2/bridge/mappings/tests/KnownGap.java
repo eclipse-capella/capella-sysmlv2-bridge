@@ -26,6 +26,6 @@ public final class KnownGap {
         } catch (AssertionError expected) {
             return;
         }
-        fail(rule + " is now followed: remove KnownGap here and set the rule to 'covered' in component-rules.txt");
+        fail(rule + " is now followed: remove KnownGap here and set the rule to 'covered' in doc/rules.md");
     }
 }

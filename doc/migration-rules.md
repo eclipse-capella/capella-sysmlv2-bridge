@@ -11,7 +11,7 @@ This document lists the rules that a migration from a Capella model to a SysML v
 
 The test that decides where a rule goes: *is it useful when a model is built from scratch?* If yes, it belongs to the mapping. If it only concerns models migrated from Capella, it is a migration rule.
 
-The bridge implements these rules step by step. The number of a rule is used everywhere to find it: in the mapper that implements it, in its tests and in the registry that gives its status. The rules are checked on two kinds of Capella models:
+The bridge implements these rules step by step. The number of a rule is used everywhere to find it: in the mapper that implements it, in its tests and in the [table of rules](rules.md) that gives its status. The rules are checked on two kinds of Capella models:
 
 - small test cases, one or more per mapping section, whose generated model is compared with an expected SysML v2 file;
 - real models (In-Flight Entertainment System, Level Crossing, ARCADIA-JLV, AIDA control desk, Hubble, coffee machine), added to the tests step by step.
