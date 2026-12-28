@@ -41,9 +41,9 @@
         <maven-compiler-plugin.version>3.13.0</maven-compiler-plugin.version>
         <maven-failsafe-plugin.version>3.5.2</maven-failsafe-plugin.version>
         <maven-surefire-plugin.version>3.5.2</maven-surefire-plugin.version>
-        <syson.version>2026.11.5</syson.version>
-        <capella-for-syson.version>2026.11.7</capella-for-syson.version>
-        <sirius-web.version>2026.11.5</sirius-web.version>
+        <syson.version>2026.12.0</syson.version>
+        <capella-for-syson.version>2026.12.0</capella-for-syson.version>
+        <sirius-web.version>2026.12.0</sirius-web.version>
         <spring.version>7.0.11</spring.version>
         <slf4j.version>2.0.20</slf4j.version>
         <maven-dependency-plugin.version>3.8.1</maven-dependency-plugin.version>
