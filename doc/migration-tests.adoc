@@ -7,7 +7,13 @@
 == Purpose
 
 These tests show which migration rules the bridge follows, which ones it does not follow yet, and why.
-They currently cover *components* only. Functions, exchanges and the other concepts can be added in the same way.
+The rules are implemented step by step, and tested at three levels:
+
+. *each rule*, found by its number in the mapper, in its tests and in the registry;
+. *test cases*: small Capella models, whose generated SysML v2 model is compared with an expected one;
+. *real models*, such as the IFE, to find what the small cases do not show.
+
+The tests currently cover *components* only, with two test cases and the IFE. The other concepts, cases and real models are added in the same way.
 
 A rule comes from one of two sources:
 
@@ -144,7 +150,7 @@ This check does not cover performed functions, realizations or packages.
 
 === Implement a Rule That Is a Gap
 
-. Change the mapper, then run the tests: they now fail for this rule.
+. Change the mapper, and write the number of the rule in a comment where it is implemented, for example `// MIG-7`. Then run the tests: they now fail for this rule.
 . Remove `KnownGap` from the rule test and keep the assertion.
 . Remove the matching lines from the files of `known-deviations`. Check that the only differences left are the expected ones.
 . Set the rule to `covered` in the registry.
@@ -162,6 +168,13 @@ This check does not cover performed functions, realizations or packages.
 . Run the test, then review each line of `deviations.txt`. Give it a rule and copy it to the known deviations, or fix the bridge.
 
 IMPORTANT: Review the expected model first. A wrong expected model makes the bridge wrong. When it is ambiguous, the mapping of the library decides.
+
+=== Add a Real Model
+
+. Check that the model can be published in this repository.
+. Add it to `integration-tests/src/test/resources/models`, and run the product on it as `StandaloneProductIT` does for the IFE.
+. Check its components with `ReferenceModelComponents`, and list the known differences in `known-deviations/<model>.txt`.
+. When the model shows a problem that no small case covers, add the variant to `ComponentRuleTest` or to a case.
 
 === Cover Another Concept
 

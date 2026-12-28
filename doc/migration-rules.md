@@ -11,14 +11,19 @@ This document lists the rules that a migration from a Capella model to a SysML v
 
 The test that decides where a rule goes: *is it useful when a model is built from scratch?* If yes, it belongs to the mapping. If it only concerns models migrated from Capella, it is a migration rule.
 
-The rules were found by migrating a corpus of Capella test models (one case per mapping section, each with all the variants of the concept) and six reference models (In-Flight Entertainment System, Level Crossing, ARCADIA-JLV, AIDA control desk, Hubble, coffee machine) with a local prototype, and checking each output against expected SysML v2 files written by hand from the mapping. The corpus (`integration-tests/src/test/resources/corpus`, see its `README.md`) and the reference models (`integration-tests/src/test/resources/models`) are provided with these rules; the prototype is not.
+The bridge implements these rules step by step. The number of a rule is used everywhere to find it: in the mapper that implements it, in its tests and in the registry that gives its status. The rules are checked on two kinds of Capella models:
+
+- small test cases, one or more per mapping section, whose generated model is compared with an expected SysML v2 file;
+- real models (In-Flight Entertainment System, Level Crossing, ARCADIA-JLV, AIDA control desk, Hubble, coffee machine), added to the tests step by step.
+
+See [Testing the Migration Rules](migration-tests.adoc) for the tests and the current coverage.
 
 ### 1.2 Identifiers and status
 
 - Each rule keeps its identifier `MIG-<n>`; identifiers are never reused (MIG-86 is reserved and unused). Rules are grouped by mapping section; the number gives no order.
 - **Decided** gives the date of the decision. A rule marked *provisional* applies until the open point it cites is closed.
 - **Mapping** lists the mapping lines the rule completes.
-- **Corpus** lists the corpus variants that exercise the rule, when there are some (`V<case>.<n>`, see the `CAS.md` file of each case).
+- **Corpus** lists the corpus variants that exercise the rule, when there are some (`V<case>.<n>`, see the `CASE.md` file of each case).
 
 ### 1.3 Categories
 
@@ -28,7 +33,7 @@ Each rule has a category:
 |---|---|---|
 | **M** (model) | What to create in the SysML v2 model, where, with which values, and what to report. | Every migration. |
 | **N** (names) | Renamings imposed by SysML v2 name rules: two members of a namespace must have different names. Capella accepts such homonyms. | Every migration in its default mode. The migration has two modes (MIG-53): *rename* (default, the model stays valid) and *keep Capella names* (the name conflicts remain, as warnings). The N rules apply in the first mode only. |
-| **T** (text) | Rules that exist only because the prototype writes the textual notation: references resolved by name, qualified paths, quoting, names given only so that the text can designate an element. | A tool that builds the model through services, where references are object links, does not need them; the textual export of the model must handle them. They are grouped in Annex A. |
+| **T** (text) | Rules that only concern the textual notation: references resolved by name, qualified paths, quoting, names given only so that the text can designate an element. | The textual export of the model. The bridge does not need them to build the model, where references are object links. They are grouped in Annex A. |
 | **O** (option) | Settings of the migration tool. | The migration tool. |
 
 The mark **R** means that the rule requires an entry in the migration report (section 15).
@@ -43,7 +48,7 @@ Some rules mix a model part and a textual part; both parts are given, and the te
 
 **MIG-3 — Model name and short name** (O, M; T for the quoting). The migrated model takes the name of the Capella project. No short name is written (Capella has none); the migration tool may offer to give one (optional argument). No `doc Version` is written. *Decided 2026-12-11.*
 
-**MIG-53 — Two naming modes** (O). The renamings of category N (MIG-4, MIG-5, MIG-9, MIG-66, MIG-79, MIG-93, MIG-94) change the names seen by customers who generate code, documents or checks from their models. The migration therefore has two modes, chosen by a flag: *rename* (default) applies the N rules, so that the model stays valid; *keep Capella names* writes the names as they are and accepts the SysML v2 name conflicts (warnings; references by name to homonyms become ambiguous in the textual notation). In both cases the report lists the elements concerned, and the user documentation highlights the default behaviour and the renamings. *Decided 2026-12-15 as a requirement for the bridge. Not implemented in the prototype; the corpus checks the default behaviour.*
+**MIG-53 — Two naming modes** (O). The renamings of category N (MIG-4, MIG-5, MIG-9, MIG-66, MIG-79, MIG-93, MIG-94) change the names seen by customers who generate code, documents or checks from their models. The migration therefore has two modes, chosen by a flag: *rename* (default) applies the N rules, so that the model stays valid; *keep Capella names* writes the names as they are and accepts the SysML v2 name conflicts (warnings; references by name to homonyms become ambiguous in the textual notation). In both cases the report lists the elements concerned, and the user documentation highlights the default behaviour and the renamings. *Decided 2026-12-15. The corpus checks the default behaviour.*
 
 ## 2. Names
 
@@ -95,11 +100,11 @@ These rules rename elements that SysML v2 does not accept with their Capella nam
 
 ## 5. Functions and functional chains
 
-**MIG-8 — Function without name** (T, R; see Annex A). Capella reports it (rule I_10). The prototype gives it a generated name, `'Function <n>'`, numbered among siblings, and reports it, so that the exchanges, ports, allocations and chains can designate it. *Decided 2026-12-12. Mapping: ELEM-02. Corpus: V08.20.*
+**MIG-8 — Function without name** (T, R; see Annex A). Capella reports it (rule I_10). In the textual notation, it gets a generated name, `'Function <n>'`, numbered among siblings and reported, so that the exchanges, ports, allocations and chains can designate it. *Decided 2026-12-12. Mapping: ELEM-02. Corpus: V08.20.*
 
 **MIG-87 — Function packages inside a function** (M; T for the path writing). Capella allows them (ARCADIA-JLV). They are traversed like sub-functions for chains and exchanges; a function package with several roots indexes its exchanges and chains too. *Decided 2026-12-15. Mapping: FUNC-01, PKGM. To be added to the mapping.*
 
-**MIG-17 — Control nodes of a functional chain** (T, see Annex A). Capella does not name them. The prototype names them `<kind> <n>` ("OR 1", "AND 2", "ITERATE 1"). An ITERATE node is written like an OR node: `merge` if it has one output, `decide` otherwise. *Decided 2026-12-11. Mapping: FC-12, FC-03.*
+**MIG-17 — Control nodes of a functional chain** (T, see Annex A). Capella does not name them. In the textual notation, they are named `<kind> <n>` ("OR 1", "AND 2", "ITERATE 1"). An ITERATE node is written like an OR node: `merge` if it has one output, `decide` otherwise. *Decided 2026-12-11. Mapping: FC-12, FC-03.*
 
 **MIG-91 — Sequence link end inside a referenced chain** (M; T for the path writing). When the end of a sequence link is in a referenced chain (`sourceReferenceHierarchy`, `targetReferenceHierarchy`), the end is the feature chain through the reference (`<referenced chain>.<element>`). *Decided 2026-12-15. Mapping: FC-03, FC-09. To be added to the mapping (FC, Tooling requirements).*
 
@@ -269,16 +274,16 @@ The migration report must list, per element, what the modelers have to handle af
 - **Renamings** (category N): each renamed element, with its old and new name (see MIG-53).
 - **Deviations of an invalid Capella model** (MIG-52): each tolerated deviation, as a warning.
 
-In the prototype, each report entry has a stable identifier, a rule, a severity (loss, to handle, renaming, information) and a number of occurrences, and a test fails when a case that exercises a rule marked R does not produce an entry of that rule with the expected severity. The bridge report is free to differ in form; it must keep these four pieces of information.
+Each report entry must give a stable identifier, a rule, a severity (loss, to handle, renaming, information) and a number of occurrences. The form of the report is free.
 
 ## Annex A — Rules due to the textual notation
 
-The prototype writes SysML v2 text, where references are resolved by name. A tool that builds the model through services (references as object links) does not need these rules; the textual export of the model must solve the same problems.
+In SysML v2 text, references are resolved by name. The bridge builds a model whose references are object links, so it does not need these rules; the textual export of the model must solve the same problems.
 
-| Rule | Kind | Rule as applied by the prototype |
+| Rule | Kind | Description |
 |---|---|---|
 | MIG-3 (part) | quoting | The model name is the Capella project name, between quotes. |
-| MIG-8 | name for referencing | A function without name gets `'Function <n>'` so that exchanges, ports, allocations and chains can designate it. A model-based tool may leave it unnamed (or still name it for readability). |
+| MIG-8 | name for referencing | A function without name gets `'Function <n>'` so that exchanges, ports, allocations and chains can designate it. In the model, the function may stay unnamed (or still be named for readability). |
 | MIG-12 | resolution | A type named like a neighbouring usage (IFE: "Video Packets" is both an exchange and an exchange item) is written with its qualified name; qualification only when the simple name does not resolve or resolves to something else (neighbouring usage, sub-package not imported recursively, other perspective, `Structure` which does not import `Interfaces`); absolute path from the perspective root (`SA::…`). |
 | MIG-16 | syntax | A name equal to a KerML or SysML v2 reserved word (`frame`, `snapshot`, `item`, `part`, `state`…) is quoted. |
 | MIG-17 | name for referencing | Control nodes are named `<kind> <n>` so that successions can designate them. |
