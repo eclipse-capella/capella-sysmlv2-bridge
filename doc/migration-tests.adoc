@@ -23,8 +23,8 @@ Small Capella models with an expected SysML v2 output, then real models such as 
 |Test |Question |Input
 
 |`RuleRegistryIT`
-|Does the table of rules match the specification and the code?
-|`doc/rules.md`, the specification and the Java sources
+|Does the table list every migration rule, and match the code?
+|`doc/rules.md`, `doc/migration-rules.md` and the Java sources
 
 |`ComponentRuleTest`
 |Does the bridge follow this rule?
@@ -47,7 +47,7 @@ A passing build does not mean that every rule is followed. It means that each di
 The table of rules.
 
 `integration-tests/src/test/resources/spec/arcadia-library-1.0.0`::
-A pinned copy of the library and of its mapping. Only the tests use it. The product uses the library embedded in Capella for SysON.
+A pinned copy of `arcadia.sysml`, needed to read the expected models. Only the tests use it. The product uses the library embedded in Capella for SysON.
 
 `integration-tests/src/test/resources/corpus/<case>`::
 For each case, the Capella project (`input`), the SysML v2 model it must give (`expected`) and the variants it covers (`CASE.md`).
@@ -161,7 +161,7 @@ For functions, for example, add their mapping rules to `doc/rules.md`, a `Functi
 
 === Update the Specification
 
-Replace the files of `spec`, update the commit in its `README.md`, and run the tests. `RuleRegistryIT` lists the new component rules.
+Replace `arcadia.sysml` in `spec`, and update the commit in its `README.md` and in `doc/rules.md`. Compare the mapping rules of `doc/rules.md` with the mapping of the library, then run the tests.
 
 == Running the Tests
 

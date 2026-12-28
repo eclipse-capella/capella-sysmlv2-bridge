@@ -12,7 +12,7 @@ This is the list of the rules that the bridge must follow. To find a rule, searc
 
 ## Mapping rules
 
-They come from the mapping of the Arcadia library (`doc/mapping`). Only the rules on components are listed for now.
+They are described in the [mapping of the Arcadia library](https://github.com/eclipse-capella/arcadia-sysmlv2-lib/tree/87f1b4f/doc/mapping). Only the rules on components are listed for now. No test checks that this list is complete: compare it with the mapping when the version of the library changes.
 
 | Rule | Status | Description | Implementation | Test |
 |---|---|---|---|---|

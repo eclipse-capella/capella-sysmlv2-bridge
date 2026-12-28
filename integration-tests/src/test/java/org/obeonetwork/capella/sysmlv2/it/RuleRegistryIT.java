@@ -28,12 +28,10 @@ import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.Test;
 
-/** Checks that doc/rules.md lists every rule, and that its statuses and links match the code. */
+/** Checks that doc/rules.md lists every migration rule, and that its statuses and links match the code. */
 class RuleRegistryIT {
 
     private static final Path DOC = Path.of("../doc");
-
-    private static final Path MAPPING = Path.of("src/test/resources/spec/arcadia-library-1.0.0/doc/mapping");
 
     private static final Path DEVIATIONS = Path.of("../eclipse/official-product-it/src/test/resources/known-deviations");
 
@@ -46,12 +44,8 @@ class RuleRegistryIT {
     private final Map<String, String> tests = links(Path.of("../eclipse/tests"));
 
     @Test
-    void everyRuleIsRegistered() throws IOException {
-        var rules = new TreeSet<String>();
-        rules.addAll(find(MAPPING.resolve("05-Component.md"), "(?m)^\\| <a id=\"[^\"]+\"></a>(COMP-\\d+)"));
-        rules.addAll(find(MAPPING.resolve("06-NodeAndBehaviorComponents.md"), "(?m)^\\| <a id=\"[^\"]+\"></a>(NODE-\\d+)"));
-        assertThat(rules).hasSizeGreaterThanOrEqualTo(13);
-        rules.addAll(find(DOC.resolve("migration-rules.md"), "(MIG-\\d+)"));
+    void everyMigrationRuleIsRegistered() throws IOException {
+        var rules = find(DOC.resolve("migration-rules.md"), "(MIG-\\d+)");
         // Reserved and unused.
         rules.remove("MIG-86");
 
