@@ -222,6 +222,10 @@ mvn --settings .github/maven-settings.xml \
 
 The materialized standalone product is launched without `DISPLAY`. The test gives it an archive containing only `.project` and `.capella` files, then checks the typed Capella source model, transformation summary, generated XMI model, and Arcadia references.
 
+=== Migration Rule Tests
+
+The migration rules on components are tested one by one, on the cases of a migration corpus and on the IFE. See link:migration-tests.adoc[Testing the Migration Rules] before changing a component mapper.
+
 === Manual Linux Test
 
 After building the product, download the sample:
@@ -339,7 +343,10 @@ All project-level documentation uses AsciiDoc:
 
 * `README.adoc` for end users;
 * `doc/developer-guide.adoc` for contributors;
-* `doc/project-status.adoc` for implementation status and roadmap.
+* `doc/project-status.adoc` for implementation status and roadmap;
+* `doc/migration-tests.adoc` for the tests of the migration rules.
+
+The migration rules themselves, in `doc/migration-rules.md`, are kept in Markdown, like the mapping of the Arcadia library.
 
 Render the documents locally with:
 
@@ -348,6 +355,7 @@ Render the documents locally with:
 asciidoctor README.adoc
 asciidoctor doc/developer-guide.adoc
 asciidoctor doc/project-status.adoc
+asciidoctor doc/migration-tests.adoc
 ----
 
 Generated HTML files must not be committed.

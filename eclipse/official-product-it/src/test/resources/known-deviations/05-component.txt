@@ -1,0 +1,43 @@
+# Known differences between the components generated for 05-component and the expected ones: <rule> <difference>
+
+MIG-4 missing component Logical Architecture / Structure / Logical System / Sensor (2) : Component
+MIG-4 unexpected component Logical Architecture / Structure / Logical System / Sensor : Component
+
+NODE-01 missing component Physical Architecture / Structure / Computer User : NodeComponent
+NODE-01 missing component Physical Architecture / Structure / Physical System / Mouse PCB / PCB Connector : NodeComponent
+NODE-01 missing component Physical Architecture / Structure / Physical System / Mouse PCB : NodeComponent
+NODE-01 unexpected component Physical Architecture / Structure / Computer User : Component
+NODE-01 unexpected component Physical Architecture / Structure / Physical System / Mouse PCB / PCB Connector : Component
+NODE-01 unexpected component Physical Architecture / Structure / Physical System / Mouse PCB : Component
+
+NODE-02 missing component Physical Architecture / Structure / Host Software : BehaviorComponent
+NODE-02 missing component Physical Architecture / Structure / Physical System / Mouse Firmware / Driver Module : BehaviorComponent
+NODE-02 missing component Physical Architecture / Structure / Physical System / Mouse Firmware / Firmware Updater : BehaviorComponent
+NODE-02 missing component Physical Architecture / Structure / Physical System / Mouse Firmware : BehaviorComponent
+NODE-02 missing component Physical Architecture / Structure / Physical System / Sensor : BehaviorComponent
+NODE-02 unexpected component Physical Architecture / Structure / Host Software : Component
+NODE-02 unexpected component Physical Architecture / Structure / Physical System / Mouse Firmware / Driver Module : Component
+NODE-02 unexpected component Physical Architecture / Structure / Physical System / Mouse Firmware / Firmware Updater : Component
+NODE-02 unexpected component Physical Architecture / Structure / Physical System / Mouse Firmware : Component
+NODE-02 unexpected component Physical Architecture / Structure / Physical System / Sensor : Component
+
+PKG-05 missing component Logical Architecture / Structure / Logical System / Electronics / Controller / Watchdog : Component
+PKG-05 missing component Logical Architecture / Structure / Logical System / Electronics / Controller : Component
+PKG-05 missing component Logical Architecture / Structure / Peripherals / Wireless / Wireless Receiver : Component
+PKG-05 missing isActor Logical Architecture / Structure / Peripherals / Wireless / Wireless Receiver
+PKG-05 missing isHuman Logical Architecture / Structure / Logical System / Electronics / Controller
+PKG-05 missing package Logical Architecture / Structure / Logical System / Electronics
+PKG-05 missing package Logical Architecture / Structure / Peripherals
+PKG-05 missing package Logical Architecture / Structure / Peripherals / Wireless
+PKG-05 missing perform Logical Architecture / Structure / Logical System / Electronics / Controller -> Logical Architecture / Functions / Root Logical Function / Process Movement
+PKG-05 missing perform Logical Architecture / Structure / Logical System / Electronics / Controller -> Logical Architecture / Functions / Root Logical Function / Processing / Filter Noise
+PKG-05 unexpected component Logical Architecture / Structure / Logical System / Controller / Watchdog : Component
+PKG-05 unexpected component Logical Architecture / Structure / Logical System / Controller : Component
+PKG-05 unexpected component Logical Architecture / Structure / Wireless Receiver : Component
+PKG-05 unexpected isActor Logical Architecture / Structure / Wireless Receiver
+PKG-05 unexpected isHuman Logical Architecture / Structure / Logical System / Controller
+PKG-05 unexpected perform Logical Architecture / Structure / Logical System / Controller -> Logical Architecture / Functions / Root Logical Function / Filter Noise
+PKG-05 unexpected perform Logical Architecture / Structure / Logical System / Controller -> Logical Architecture / Functions / Root Logical Function / Process Movement
+
+STRUCT-13 unexpected realization Logical Architecture / Structure / Logical System -> System Analysis / Structure / System
+STRUCT-13 unexpected realization Physical Architecture / Structure / Physical System -> Logical Architecture / Structure / Logical System

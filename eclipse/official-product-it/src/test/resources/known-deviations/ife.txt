@@ -1,0 +1,5 @@
+# Known differences between the components of the IFE and the ones generated: <rule> <difference>: <occurrences>
+
+MIG-7 BehaviorComponent written Component: 2
+NODE-01 NodeComponent written Component: 25
+NODE-02 BehaviorComponent written Component: 36

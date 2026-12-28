@@ -1,0 +1,202 @@
+= Testing the Migration Rules
+:toc: left
+:toclevels: 2
+:sectnums:
+:source-highlighter: highlight.js
+
+== Purpose
+
+These tests show which migration rules the bridge follows, which ones it does not follow yet, and why.
+They currently cover *components* only. Functions, exchanges and the other concepts can be added in the same way.
+
+A rule comes from one of two sources:
+
+* the *mapping* of the Arcadia SysML v2 library, which says what a SysML v2 model contains (`COMP-02`, `NODE-01`...);
+* the link:migration-rules.md[migration rules], which say what to do with models that the mapping does not foresee, such as sibling homonyms (`MIG-4`).
+
+== Overview
+
+[cols="2,3,3",options="header"]
+|===
+|Test |Question |Input
+
+|`ComponentRuleRegistryIT`
+|Is every rule accounted for?
+|The specification and the registry of rules
+
+|`ComponentRuleTest`
+|Does the bridge follow this rule?
+|A small Capella model created in memory
+
+|`ComponentCorpusIT`
+|Does the product generate the expected model?
+|The cases of the migration corpus, with their expected `.sysml`
+
+|`StandaloneProductIT`
+|Is every component of a real model migrated?
+|The In-Flight Entertainment System (IFE)
+|===
+
+A passing build does not mean that every rule is followed. It means that each difference is either absent or known, and listed with its rule.
+
+== Files
+
+`integration-tests/src/test/resources/rules/component-rules.txt`::
+The registry: one line for each rule, with its status.
+
+`integration-tests/src/test/resources/spec/arcadia-library-1.0.0`::
+A pinned copy of the library and of its mapping. Only the tests use it. The product uses the library embedded in Capella for SysON.
+
+`integration-tests/src/test/resources/corpus/<case>`::
+For each case, the Capella project (`input`), the SysML v2 model it must give (`expected`) and the variants it covers (`CASE.md`).
+
+`eclipse/official-product-it/src/test/resources/known-deviations`::
+The known differences between the generated and the expected models.
+
+== Registry of Rules
+
+Each rule has one of these statuses:
+
+[cols="1,4",options="header"]
+|===
+|Status |Meaning
+
+|`covered`
+|The bridge follows the rule, and at least one test checks it. "Not translated" is also a rule: the test checks that nothing is written.
+
+|`gap`
+|A test describes the expected behavior, but the bridge does not follow the rule yet.
+
+|`todo`
+|There is no test yet. The comment says why.
+|===
+
+`ComponentRuleRegistryIT` fails when:
+
+* the `COMP` and `NODE` sections of the mapping, or the index of the migration rules, contain a component rule that is not in the registry;
+* the status of a rule does not match the tests;
+* a known deviation refers to a rule that is not a `gap`. `PKG-01`, on function packages, is the only exception.
+
+Rules of other sections, such as `PKG-05` or `REAL-01`, are registered by hand.
+
+== Rule Tests
+
+`ComponentRuleTest` gives the rules checked by each test with `@Rule`:
+
+[source,java]
+----
+@Test
+@Rule("COMP-09")
+void subComponentsAreNestedParts() {
+    assertSame(part(CONTROLLER), part(WATCHDOG).getOwner());
+}
+----
+
+When the bridge does not follow the rule yet, `KnownGap` wraps the expected behavior:
+
+[source,java]
+----
+@Test
+@Rule("NODE-02")
+void behaviorsAreBehaviorComponents() {
+    KnownGap.of("NODE-02", () -> assertEquals("Arcadia::BehaviorComponent", type(part(BEHAVIOR))));
+}
+----
+
+The test passes as long as the assertion fails. Once the rule is implemented, the test fails and asks to remove `KnownGap`.
+
+Loading the SysML v2 standard libraries takes several seconds. All the variants are therefore in one source model, which is transformed once for the whole class.
+
+== Corpus Tests
+
+For each case, `ComponentCorpusIT`:
+
+. runs the packaged product on the Capella project;
+. reads the expected `.sysml` with the SysON parser, and the generated XMI;
+. describes the components of both models as lines of text (`ComponentFacts`);
+. compares the differences with the known deviations.
+
+The lines give the type, parents, `isActor` and `isHuman` flags, performed functions, realizations and packages:
+
+----
+component Physical Architecture / Structure / Physical System / Mouse PCB : NodeComponent
+isActor Logical Architecture / Structure / Computer User
+----
+
+Comments, order, identifiers and the way references are written do not matter. The EPBS is not compared, because the library embedded in Capella for SysON does not define `ConfigurationItem` yet.
+
+Each known deviation starts with the rule that explains it:
+
+----
+NODE-01 missing component Physical Architecture / Structure / Physical System / Mouse PCB : NodeComponent
+NODE-01 unexpected component Physical Architecture / Structure / Physical System / Mouse PCB : Component
+----
+
+The test fails when a deviation appears, and also when a known one disappears. The current differences are written, without their rule, to `eclipse/official-product-it/target/runtime/<case>/deviations.txt`.
+
+== Real Models
+
+A real model has no expected file. `ReferenceModelComponents` compares the generated model with the Capella source file, using the Capella identifiers kept in `aliasIds`. Each Capella component must give exactly one component, with the same name, parent component and flags. Differences of type are counted by rule in `known-deviations/ife.txt`.
+
+This check does not cover performed functions, realizations or packages.
+
+== Common Tasks
+
+=== Implement a Rule That Is a Gap
+
+. Change the mapper, then run the tests: they now fail for this rule.
+. Remove `KnownGap` from the rule test and keep the assertion.
+. Remove the matching lines from the files of `known-deviations`. Check that the only differences left are the expected ones.
+. Set the rule to `covered` in the registry.
+
+=== Add a Rule
+
+. Add the rule to the registry.
+. Add the variant to the source model of `ComponentRuleTest`, and a test annotated with `@Rule`.
+. If the bridge does not follow the rule yet, use `KnownGap` and the status `gap`.
+
+=== Add a Case
+
+. Copy the case to the `corpus` directory.
+. Add its name to `ComponentCorpusIT`, and an empty file `known-deviations/<case>.txt`.
+. Run the test, then review each line of `deviations.txt`. Give it a rule and copy it to the known deviations, or fix the bridge.
+
+IMPORTANT: Review the expected model first. A wrong expected model makes the bridge wrong. When it is ambiguous, the mapping of the library decides.
+
+=== Cover Another Concept
+
+`ComponentFacts` and the registry are limited to components. For functions, for example, add a registry, a rule test and the facts to compare, then reuse the product launcher, `SysmlModels`, `KnownGap` and `@Rule`.
+
+=== Update the Specification
+
+Replace the files of `spec`, update the commit in its `README.md`, and run the tests. The registry test lists the new component rules.
+
+== Running the Tests
+
+The tests are part of the standard build:
+
+[source,bash]
+----
+mvn -Pcapella-product-7.1.0 clean verify
+----
+
+To run only the rule tests and the registry test:
+
+[source,bash]
+----
+mvn -Pcapella-product-7.1.0 \
+  -pl integration-tests,eclipse/target-platform-7.1.0,eclipse/plugins/org.eclipse.capella.sysmlv2.bridge.mappings,eclipse/plugins/org.eclipse.capella.sysmlv2.bridge.application,eclipse/tests/org.eclipse.capella.sysmlv2.bridge.mappings.tests \
+  -am -DfailIfNoTests=false \
+  -Dtest=ComponentRuleTest -Dsurefire.failIfNoSpecifiedTests=false \
+  -Dit.test=ComponentRuleRegistryIT -Dfailsafe.failIfNoSpecifiedTests=false \
+  verify
+----
+
+To run only the product tests, once the product is built:
+
+[source,bash]
+----
+mvn -Pcapella-product-7.1.0 -pl eclipse/official-product-it verify
+----
+
+After a change in a mapper, build the product again first: these tests run the packaged product.

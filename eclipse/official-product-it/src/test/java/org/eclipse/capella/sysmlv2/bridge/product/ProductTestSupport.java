@@ -26,6 +26,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
+import org.apache.commons.io.FileUtils;
+
 final class ProductTestSupport {
 
     private static final Duration PROCESS_TIMEOUT = Duration.ofMinutes(8);
@@ -33,11 +35,44 @@ final class ProductTestSupport {
     private ProductTestSupport() {
     }
 
+    /** Transforms a Capella archive with the packaged product, in its own process. */
+    static ProcessResult transform(Path archive, Path output) throws Exception {
+        var windows = System.getProperty("os.name").startsWith("Windows");
+        var productProperty = windows ? "bridge.product.windows.directory" : "bridge.product.unix.directory";
+        var product = Path.of(System.getProperty(productProperty)).toAbsolutePath();
+        if (windows) {
+            // The native launcher cannot load its companion DLL from long Tycho build paths.
+            var shortPath = Files.createTempDirectory("bridge");
+            FileUtils.copyDirectory(product.toFile(), shortPath.toFile());
+            FileUtils.forceDeleteOnExit(shortPath.toFile());
+            product = shortPath;
+        }
+        var executable = product.resolve(windows ? "capella2sysmlv2.exe" : "capella2sysmlv2");
+        assertTrue(Files.isRegularFile(executable), "Standalone launcher does not exist: " + executable);
+        assertTrue(executable.toFile().setExecutable(true) || Files.isExecutable(executable),
+                "Cannot make standalone launcher executable: " + executable);
+
+        return run(output.resolveSibling(output.getFileName() + ".log"), List.of(
+                executable.toString(), "-vm", javaExecutable().toString(), "--launcher.suppressErrors", "-nosplash",
+                "-consolelog", archive.toAbsolutePath().toString(), output.toString()));
+    }
+
+    /** Returns the only model generated in an output directory. */
+    static Path generatedModel(Path output) throws IOException {
+        try (var files = Files.list(output)) {
+            var models = files.filter(path -> path.toString().endsWith(".sysml.xmi")).toList();
+            assertEquals(1, models.size(), "Generated models: " + models);
+            return models.getFirst();
+        }
+    }
+
     static ProcessResult run(Path logFile, List<String> command)
             throws Exception {
         var processBuilder = new ProcessBuilder(command)
                 .redirectErrorStream(true).redirectOutput(logFile.toFile());
         processBuilder.environment().remove("DISPLAY");
+        // The tests read the log, whose levels are translated by Java: do not depend on the language of the machine.
+        processBuilder.environment().put("LC_ALL", "C.UTF-8");
         var process = processBuilder.start();
         var finished = process.waitFor(PROCESS_TIMEOUT.toMillis(),
                 TimeUnit.MILLISECONDS);
